@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Icon } from './icons';
 import { useTema, useUsuario, useMisReservas } from './sesion';
 import { Login } from './Login';
@@ -15,6 +15,8 @@ export function App() {
   const { reservas, recargar, cancelar } = useMisReservas(!!usuario);
   const [vista, setVista] = useState<Vista>('reservar');
   const [menu, setMenu] = useState(false);
+  // Al abrir «Mis reservas» se vuelven a leer los estados (pendiente, confirmada, cancelada)
+  useEffect(() => { if (vista === 'mis-reservas') recargar(); }, [vista]);
 
   if (!usuario) {
     return <Login onEntrar={(u, token) => { entrar(u, token); setVista(u.rol === 'admin' ? 'panel' : 'reservar'); }}
@@ -22,7 +24,7 @@ export function App() {
   }
 
   const esAdmin = usuario.rol === 'admin';
-  const activas = reservas.filter((r) => r.estado !== 'cancelada').length;
+  const activas = reservas.filter((r) => r.estado !== 'cancelada').length; // pendientes + confirmadas
 
   // Vista efectiva según el rol (evita estados cruzados)
   const vistaAdmin = vista === 'analisis' ? 'analisis' : 'panel';
@@ -46,7 +48,7 @@ export function App() {
           <div className="brand">
             <span className="brand__mark" aria-hidden="true"><Icon.bolt width={22} height={22} /></span>
             <div className="brand__txt">
-              <h1>{esAdmin ? 'Yield Management' : 'Canchas Deportivas'}</h1>
+              <h1>{esAdmin ? 'EspaciosCloud · Admin' : 'EspaciosCloud'}</h1>
               <p>{esAdmin ? 'Consola de administración' : 'Reserva tu cancha en minutos'}</p>
             </div>
           </div>

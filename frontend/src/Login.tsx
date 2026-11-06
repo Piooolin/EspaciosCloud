@@ -72,7 +72,7 @@ export function Login({
         <span className="brand__mark brand__mark--lg" aria-hidden="true">
           <Icon.bolt width={26} height={26} />
         </span>
-        <h1>Yield Management</h1>
+        <h1>EspaciosCloud</h1>
         <p>Plataforma de reserva de espacios con precios dinámicos</p>
       </div>
 

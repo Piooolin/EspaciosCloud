@@ -20,7 +20,7 @@ cd backend && npm run start:dev      # http://localhost:3000/api
 cd frontend && npm run dev           # http://localhost:5173
 ```
 
-Cuenta de prueba (se siembra al iniciar): `diego@cliente.pe` (cliente). La contraseña está en `backend/src/auth/auth.service.ts` (semilla de desarrollo).
+Cuenta de prueba: botón **Cliente demo** en la pantalla de inicio (cuenta sembrada al arrancar la API).
 
 ## 4. Validar los escenarios de aceptación
 

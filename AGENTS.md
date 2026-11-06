@@ -59,7 +59,7 @@ npm run build       # verificación de tipos + build de producción
 | GestorReserva | `backend/src/reservas/gestor-reserva.service.ts` |
 | MotorPrecios / ReglaPrecio | `backend/src/precios/motor-precios.service.ts`, `backend/src/precios/regla-precio.entity.ts` |
 | Reserva, Pago, Comprobante | `backend/src/reservas/entidades/*.entity.ts` |
-| PasarelaPagoAdapter (IPasarelaPago) | `backend/src/pagos/` |
+| PasarelaPagoAdapter (IPasarelaPago) | `backend/src/pagos/pasarela-pago.adapter.ts` |
 | TemporizadorExpiracion | `backend/src/reservas/temporizador-expiracion.service.ts` |
 | PantallaDisponibilidad / Confirmación / Pago / Comprobante | `frontend/src/Reservar.tsx`, `Pago.tsx`, `Comprobante.tsx` |
 

@@ -980,3 +980,42 @@ body {
     transition-duration: .001ms !important;
   }
 }
+
+/* ====================== v2 · ICONIX Fase III ====================== */
+.alerta { display: flex; gap: 11px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; margin: 0 0 16px; font-size: 13px; line-height: 1.45; }
+.alerta svg { flex: none; margin-top: 1px; }
+.alerta b { display: block; font-size: 13.5px; margin-bottom: 2px; }
+.alerta span { color: var(--text-soft); }
+.alerta--warn { background: var(--pico-bg); border: 1px solid var(--pico-line); color: var(--pico); }
+.alerta--error { background: var(--danger-bg); border: 1px solid var(--danger); color: var(--danger); }
+.alerta--info { background: var(--normal-bg); border: 1px solid var(--normal-line); color: var(--normal); }
+.precio-previo { text-decoration: line-through; color: var(--text-muted); font-size: 15px; margin-right: 10px; font-weight: 600; }
+.confirmar__desglose { border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; background: var(--surface-2); }
+.confirmar__desglose .detalle__nota, .confirmar__desglose .detalle__intro { display: none; }
+.confirmar__desglose .detalle__formula { margin-bottom: 0; }
+.pago__timer { display: flex; align-items: center; gap: 9px; padding: 11px 14px; border-radius: 12px; margin-bottom: 12px;
+  background: var(--normal-bg); border: 1px solid var(--normal-line); color: var(--normal); font-size: 13px; }
+.pago__timer span { color: var(--text-soft); flex: 1; }
+.pago__timer b { font-family: var(--font-head); font-size: 20px; font-variant-numeric: tabular-nums; color: var(--text); }
+.pago__timer.is-low { background: var(--pico-bg); border-color: var(--pico-line); color: var(--pico); }
+.tag-pend { font-size: 11.5px; padding: 2px 8px; border-radius: 99px; background: var(--pico-bg); color: var(--pico); font-weight: 700; }
+.tabs { display: flex; gap: 6px; padding: 4px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border); margin-bottom: 14px; }
+.tabs__item { flex: 1; height: 36px; border: 0; border-radius: 9px; background: transparent; color: var(--text-soft); font: 600 13px var(--font); cursor: pointer; }
+.tabs__item.is-active { background: linear-gradient(100deg, var(--brand-1), var(--brand-2)); color: #fff; }
+.pago__form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 10px; }
+.pago__form .field { min-width: 0; }
+.pago__full { grid-column: 1 / -1; }
+.pago__nota { display: flex; gap: 7px; align-items: center; font-size: 12px; color: var(--text-muted); margin: 0 0 14px; }
+.pago-estado { text-align: center; padding: 6px 4px 2px; }
+.pago-estado__ico { width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; margin: 0 auto 12px; background: var(--pico-bg); color: var(--pico); }
+.pago-estado h3 { font-family: var(--font-head); margin: 0 0 8px; font-size: 19px; color: var(--text); }
+.pago-estado p { margin: 0 0 18px; color: var(--text-soft); font-size: 14px; line-height: 1.55; }
+.comprobante__pago { font-size: 12.5px; }
+.confirmar__acciones .btn--primary, .comprobante__acciones .btn--primary { width: auto; flex: 1 1 auto; }
+.confirmar__acciones .btn-ghost, .comprobante__acciones .btn-ghost { flex: none; height: 42px; padding: 0 16px; }
+
+/* ====================== v3 · SDD 001-reservar-espacio ====================== */
+.est--pend { background: var(--pico-bg); color: var(--pico); }
+.pago__nota--sandbox { font-size: 11.5px; opacity: .85; margin-top: -4px; }
+.tabs__item:disabled { opacity: .45; cursor: not-allowed; }
+.alerta .toast__x { margin-left: auto; }

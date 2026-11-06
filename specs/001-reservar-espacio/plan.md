@@ -14,7 +14,7 @@ y la interfaz React del prototipo v2.
 ## Contexto técnico
 
 **Lenguaje/Versión**: TypeScript 5.5 sobre Node.js 22 (backend y frontend)
-**Dependencias principales**: NestJS 11, TypeORM 0.3, mssql 11, @nestjs/schedule 6, pdfkit 0.15, React 18, Vite 5
+**Dependencias principales**: NestJS 11, TypeORM 0.3, mssql 11, @nestjs/schedule 6.1 (CommonJS), pdfkit 0.20, React 18, Vite 5
 **Almacenamiento**: SQL Server 2022 (base `espacioscloud`; pruebas en `espacioscloud_test`)
 **Pruebas**: Jest 29 + ts-jest (unitarias) y Supertest (e2e contra SQL Server real)
 **Plataforma objetivo**: navegador moderno + API REST; despliegue en Azure (App Service + Azure SQL)
@@ -70,7 +70,7 @@ backend/
 │   │   └── motor-precios.service.ts  # MotorPrecios.calcularTarifa() → Tarifario
 │   ├── pagos/
 │   │   ├── pasarela-pago.ts          # IPasarelaPago (puerto)
-│   │   └── pasarela-sandbox.adapter.ts
+│   │   └── pasarela-pago.adapter.ts
 │   └── reservas/
 │       ├── entidades/                # Reserva, Pago, Comprobante
 │       ├── errores.ts                # excepciones de negocio → HTTP 402/409/410

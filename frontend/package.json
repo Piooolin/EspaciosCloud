@@ -1,7 +1,7 @@
 {
-  "name": "yield-management-frontend",
+  "name": "espacioscloud-frontend",
   "version": "1.0.0",
-  "description": "Frontend React - Plataforma de Yield Management",
+  "description": "Frontend React de EspaciosCloud (SDD 001-reservar-espacio)",
   "type": "module",
   "scripts": {
     "dev": "vite",

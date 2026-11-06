@@ -26,10 +26,13 @@ export class ComprobantePdfService {
       doc.fontSize(10).font('Helvetica-Bold').text(d.comprobante.numero, 40, 30, { align: 'right' });
 
       doc.moveDown(3).fillColor('#1F2A44');
+      const ancho = doc.page.width - 80;
       const fila = (k: string, v: string) => {
-        doc.font('Helvetica-Bold').fontSize(10).text(k, { continued: true, width: 120 });
-        doc.font('Helvetica').text(`  ${v}`);
-        doc.moveDown(0.25);
+        const y = doc.y;
+        doc.font('Helvetica-Bold').fontSize(10).text(k, 40, y, { width: 110 });
+        const yk = doc.y;
+        doc.font('Helvetica').text(v, 155, y, { width: ancho - 115 });
+        doc.y = Math.max(yk, doc.y) + 4;
       };
       doc.y = 95;
       fila('Código de reserva:', d.reserva.codigo);
@@ -41,15 +44,15 @@ export class ComprobantePdfService {
       fila('N.° de operación:', d.comprobante.nroOperacion);
       fila('Emitido:', new Date(d.comprobante.fechaEmision).toLocaleString('es-PE'));
 
-      doc.moveDown(0.6).font('Helvetica-Bold').fontSize(11).fillColor(azul).text('Desglose de la tarifa dinámica');
-      doc.font('Helvetica').fontSize(9.5).fillColor('#1F2A44');
+      doc.moveDown(0.6).font('Helvetica-Bold').fontSize(11).fillColor(azul).text('Desglose de la tarifa dinámica', 40);
+      doc.moveDown(0.3).fillColor('#1F2A44');
       const t = d.reserva.tarifario;
-      const pct = (n: number) => `${n >= 0 ? '+' : ''}${(n * 100).toFixed(1)} %`;
-      doc.text(`Tarifa base: ${soles(t.tarifaBase)}`);
-      doc.text(`Ajuste por antelación: ${pct(t.factorAntelacion)}`);
-      doc.text(`Ajuste por ocupación: ${pct(t.factorOcupacion)}`);
-      doc.text(`Ajuste por tipo de hora (${t.categoria}): ${pct(t.factorTipoHora)}`);
-      doc.text(`Factor aplicado: ${t.factorTotal.toFixed(4)} (entre 0.70 y 1.80)`);
+      const pct = (n: number) => `${n >= 0 ? '+' : '-'}${Math.abs(n * 100).toFixed(1)} %`;
+      fila('Tarifa base', soles(t.tarifaBase));
+      fila('Antelación', pct(t.factorAntelacion));
+      fila('Ocupación', pct(t.factorOcupacion));
+      fila(`Tipo de hora`, `${pct(t.factorTipoHora)} (${t.categoria})`);
+      fila('Factor aplicado', `${t.factorTotal.toFixed(4)} (entre 0.70 y 1.80)`);
 
       doc.moveDown(0.8);
       const y = doc.y;

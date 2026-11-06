@@ -21,7 +21,7 @@
 ## D3. Tokenización del pago
 
 - **Decisión**: el navegador convierte la tarjeta en un `tokenPago` (`tkn_test_<últimos4>_<aleatorio>`) con un
-  tokenizador *sandbox* que imita a Culqi.js/Niubiz; la API solo recibe el token. `PasarelaSandboxAdapter`
+  tokenizador *sandbox* que imita a Culqi.js/Niubiz; la API solo recibe el token. `PasarelaPagoAdapter`
   implementa `IPasarelaPago` con tarjetas de prueba:
 
   | Tarjeta de prueba | Resultado |
@@ -50,3 +50,16 @@
 
 - **Decisión**: proveedor `RELOJ` con `ahora(): Date`; en e2e se reemplaza por un reloj controlable.
 - **Razón**: probar el vencimiento de 10 minutos y la antelación de forma determinista.
+
+## D7. Versión de @nestjs/schedule (hallazgo durante la implementación)
+
+- **Decisión**: fijar `@nestjs/schedule@6.1` en lugar de la 12.x.
+- **Razón**: la 12.x se publica solo como módulo ES y Jest (ts-jest en CommonJS) no puede cargarla; la 6.1 es
+  compatible con NestJS 11 y con las pruebas. Detectado en T035 al ejecutar `npm run test:e2e`.
+- **Alternativas**: configurar Jest en modo ESM (más complejo, sin beneficio para el curso).
+
+## D8. SET QUOTED_IDENTIFIER para el índice filtrado
+
+- **Decisión**: todo script SQL que modifique `reservas` se ejecuta con `QUOTED_IDENTIFIER ON` (`sqlcmd -I`).
+- **Razón**: SQL Server exige esa opción para escribir en tablas con índices filtrados (error 1934). La API
+  (driver `mssql`) ya la usa por defecto.
