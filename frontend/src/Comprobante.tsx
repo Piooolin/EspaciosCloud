@@ -1,7 +1,11 @@
+import { useState } from 'react';
 import { Icon } from './icons';
 import { soles } from './Reservar';
+import { descargarComprobante } from './api';
 
 export interface Recibo {
+  id: number;
+  numero: string;
   codigo: string;
   espacio: string;
   tipo: string;
@@ -10,6 +14,7 @@ export interface Recibo {
   precio: number;
   cliente: string;
   emitido: string;
+  pago?: string;
 }
 
 function fechaLarga(f: string) {
@@ -20,24 +25,12 @@ function fechaLarga(f: string) {
 }
 
 export function Comprobante({ recibo, onClose }: { recibo: Recibo; onClose: () => void }) {
-  function descargar() {
-    const txt = [
-      'COMPROBANTE DE RESERVA — Yield Management',
-      '==========================================',
-      `Código:    ${recibo.codigo}`,
-      `Cliente:   ${recibo.cliente}`,
-      `Espacio:   ${recibo.espacio} (${recibo.tipo})`,
-      `Fecha:     ${fechaLarga(recibo.fecha)}`,
-      `Horario:   ${String(recibo.hora).padStart(2, '0')}:00 – ${String(recibo.hora + 1).padStart(2, '0')}:00`,
-      `Total:     S/ ${soles(recibo.precio)}`,
-      `Emitido:   ${recibo.emitido}`,
-      '==========================================',
-      'Precio calculado por el motor de yield management.',
-    ].join('\n');
-    const url = URL.createObjectURL(new Blob([txt], { type: 'text/plain;charset=utf-8' }));
-    const a = document.createElement('a');
-    a.href = url; a.download = `reserva-${recibo.codigo}.txt`;
-    a.click(); URL.revokeObjectURL(url);
+  // PantallaComprobante (P04) · paso 12: descarga del PDF que genera la API (Comprobante.generarPDF)
+  const [error, setError] = useState<string | null>(null);
+  async function descargar() {
+    setError(null);
+    try { await descargarComprobante(recibo.id, recibo.codigo); }
+    catch (e: any) { setError(e.message); }
   }
 
   return (
@@ -46,8 +39,8 @@ export function Comprobante({ recibo, onClose }: { recibo: Recibo; onClose: () =
         <div className="comprobante__top">
           <span className="brand__mark" aria-hidden="true"><Icon.bolt width={20} height={20} /></span>
           <div>
-            <strong>Yield Management</strong>
-            <span>Comprobante de reserva</span>
+            <strong>EspaciosCloud</strong>
+            <span>Comprobante {recibo.numero}</span>
           </div>
           <span className="comprobante__estado"><Icon.check width={14} height={14} /> Confirmada</span>
         </div>
@@ -64,14 +57,15 @@ export function Comprobante({ recibo, onClose }: { recibo: Recibo; onClose: () =
           <div><dt>Tipo</dt><dd>{recibo.tipo}</dd></div>
           <div><dt>Fecha</dt><dd style={{ textTransform: 'capitalize' }}>{fechaLarga(recibo.fecha)}</dd></div>
           <div><dt>Horario</dt><dd>{String(recibo.hora).padStart(2, '0')}:00 – {String(recibo.hora + 1).padStart(2, '0')}:00</dd></div>
+          {recibo.pago && <div><dt>Pago</dt><dd>{recibo.pago}</dd></div>}
         </dl>
 
-        <p className="comprobante__pie">Emitido {recibo.emitido} · Documento de demostración</p>
+        <p className="comprobante__pie">Emitido {recibo.emitido} · Pagado mediante pasarela</p>
       </div>
 
+      {error && <p className="pago__nota" role="alert">{error}</p>}
       <div className="comprobante__acciones">
-        <button className="btn-ghost" onClick={() => window.print()}>Imprimir / PDF</button>
-        <button className="btn-ghost" onClick={descargar}>Descargar .txt</button>
+        <button className="btn-ghost" onClick={descargar}>Descargar comprobante (PDF)</button>
         <button className="btn btn--primary" onClick={onClose}>Listo</button>
       </div>
     </div>

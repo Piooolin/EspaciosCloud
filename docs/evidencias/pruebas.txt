@@ -1,0 +1,53 @@
+
+> espacioscloud-backend@1.0.0 test
+> jest --config jest.config.js
+
+PASS test/unit/motor-precios.spec.ts
+PASS test/unit/reserva.spec.ts
+
+Test Suites: 2 passed, 2 total
+Tests:       15 passed, 15 total
+Snapshots:   0 total
+Time:        4.189 s
+Ran all test suites.
+
+> espacioscloud-backend@1.0.0 test:e2e
+> jest --config test/jest-e2e.config.js --runInBand --forceExit --verbose
+
+PASS test/e2e/pagar.e2e-spec.ts (6.506 s)
+  HU3 · Pagar la reserva y obtener el comprobante (CU-01 pasos 9–12)
+    √ HU3-1: con pago aprobado la reserva queda CONFIRMADA con número de operación y comprobante (211 ms)
+    √ HU3-2: con tarjeta rechazada responde 402 PAGO_RECHAZADO, la reserva sigue PENDIENTE y se puede reintentar (curso 10a) (547 ms)
+    √ HU3-3: el comprobante se descarga como PDF (203 ms)
+    √ una reserva pendiente no tiene comprobante y no se puede pagar dos veces (188 ms)
+    √ FR-012: otro usuario no puede pagar ni descargar una reserva ajena (94 ms)
+
+PASS test/e2e/reservar.e2e-spec.ts (5.053 s)
+  HU2 · Confirmar la reserva y bloquear la franja (CU-01 pasos 4–8)
+    √ HU2-1: registra una reserva PENDIENTE con código, desglose y 10 minutos de plazo (23 ms)
+    √ HU2-2: si la tarifa cambió, responde 409 TARIFA_ACTUALIZADA con el nuevo precio y no crea la reserva (curso 7a) (96 ms)
+    √ HU2-3: si otro cliente tomó la franja, responde 409 FRANJA_TOMADA sin cobrar (curso 7b) (60 ms)
+    √ HU2-4 / SC-002: de 20 confirmaciones simultáneas sobre la misma franja, exactamente una tiene éxito (3527 ms)
+    √ rechaza una hora fuera del horario de atención (3 ms)
+    √ exige sesión iniciada (1 ms)
+
+PASS test/e2e/vencimiento.e2e-spec.ts
+  HU4 · Liberar la franja (cursos 9a y 10b)
+    √ HU4-1: al cancelar en la pantalla de pago la reserva queda CANCELADA (desistida) y la franja libre (91 ms)
+    √ HU4-2 / SC-004: el temporizador cancela las pendientes vencidas y libera la franja (23 ms)
+    √ HU4-3: pagar una reserva vencida responde 410 RESERVA_VENCIDA y no cobra (aviso E04) (17 ms)
+    √ una reserva confirmada no se puede cancelar desde este flujo (174 ms)
+
+PASS test/e2e/disponibilidad.e2e-spec.ts
+  HU1 · Consultar disponibilidad (CU-01 pasos 1–3)
+    √ HU1-1: devuelve 14 franjas de 08:00 a 21:00 con precio = base × factor y factor en [0.70, 1.80] (18 ms)
+    √ HU1-2: una franja con reserva activa aparece como no disponible (85 ms)
+    √ HU1-3: una fecha pasada se rechaza con FECHA_INVALIDA (curso 2a) (2 ms)
+    √ SC-001: responde en menos de 3 segundos (4 ms)
+
+Test Suites: 4 passed, 4 total
+Tests:       19 passed, 19 total
+Snapshots:   0 total
+Time:        14.593 s, estimated 18 s
+Ran all test suites.
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?

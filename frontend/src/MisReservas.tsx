@@ -1,8 +1,10 @@
 import { Icon } from './icons';
-import { MiReserva } from './api';
+import { MiReserva, descargarComprobante } from './api';
 import { soles } from './Reservar';
 
+// T033 · estados de la máquina de estados de Reserva, con color y texto (principio VII)
 const ESTADO = {
+  pendiente: { txt: 'Pendiente de pago', cls: 'est--pend' },
   confirmada: { txt: 'Confirmada', cls: 'est--ok' },
   completada: { txt: 'Completada', cls: 'est--done' },
   cancelada: { txt: 'Cancelada', cls: 'est--cancel' },
@@ -10,10 +12,11 @@ const ESTADO = {
 
 type EstadoMostrado = keyof typeof ESTADO;
 
-// El backend guarda 'confirmada' / 'cancelada'. Mostramos 'completada' cuando la
+// El backend guarda 'pendiente' / 'confirmada' / 'cancelada'. Mostramos 'completada' cuando la
 // fecha y hora de una reserva confirmada ya pasaron.
 function estadoMostrado(r: MiReserva): EstadoMostrado {
   if (r.estado === 'cancelada') return 'cancelada';
+  if (r.estado === 'pendiente') return 'pendiente';
   const inicio = new Date(`${r.fecha}T${String(r.hora).padStart(2, '0')}:00:00`);
   return inicio.getTime() < Date.now() ? 'completada' : 'confirmada';
 }
@@ -32,7 +35,7 @@ export function MisReservas({
   reservas: MiReserva[];
   onCancelar: (id: number) => void;
 }) {
-  const activas = reservas.filter((r) => r.estado !== 'cancelada');
+  const activas = reservas.filter((r) => r.estado === 'confirmada');
   const total = activas.reduce((s, r) => s + r.precio, 0);
 
   return (
@@ -69,15 +72,23 @@ export function MisReservas({
                   </div>
                   <p className="reserva__meta">
                     {r.tipo} · {fechaCorta(r.fecha)} · {String(r.hora).padStart(2, '0')}:00–{String(r.hora + 1).padStart(2, '0')}:00
+                    {r.estado === 'pendiente' && ` · vence en ${Math.ceil(r.segundosRestantes / 60)} min`}
+                    {r.estado === 'cancelada' && r.motivoCancelacion && ` · ${r.motivoCancelacion === 'vencida' ? 'plazo de pago vencido' : 'cancelada por el cliente'}`}
                   </p>
                 </div>
                 <div className="reserva__precio">
                   <span className="reserva__monto">S/ {soles(r.precio)}</span>
-                  <span className="reserva__cod">#{r.id}</span>
+                  <span className="reserva__cod">{r.codigo}</span>
                 </div>
-                {estado === 'confirmada' && (
+                {estado === 'pendiente' && (
                   <button className="btn-ghost btn-ghost--danger" onClick={() => onCancelar(r.id)}>
                     <Icon.x width={15} height={15} /> Cancelar
+                  </button>
+                )}
+                {r.estado === 'confirmada' && r.comprobante && (
+                  <button className="btn-ghost" onClick={() => descargarComprobante(r.id, r.codigo)}
+                    title={`Comprobante ${r.comprobante}`}>
+                    <Icon.check width={15} height={15} /> PDF
                   </button>
                 )}
               </article>

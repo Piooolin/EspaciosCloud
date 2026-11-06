@@ -6,17 +6,30 @@ import {
   getEspacios,
   getDisponibilidad,
   crearReserva,
+  cancelarReserva,
+  ReservaPendiente,
+  ResultadoPago,
+  TarifaActualizada,
+  FranjaTomada,
+  ErrorApi,
+  Tarifario,
 } from './api';
+import { DesgloseTarifa } from './DetallePrecio';
+import { Pago } from './Pago';
 import { Icon } from './icons';
 import { Usuario } from './sesion';
 import { NumeroAnimado } from './NumeroAnimado';
 import { Modal } from './Modal';
 import { Comprobante, Recibo } from './Comprobante';
 
+function fechaLocal(d: Date): string {
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
 function fechaPorDefecto(): string {
   const d = new Date();
   d.setDate(d.getDate() + 3);
-  return d.toISOString().slice(0, 10);
+  return fechaLocal(d);
 }
 
 // Etiquetas amigables para el cliente (sin jerga de yield management)
@@ -24,6 +37,7 @@ const ETIQUETA: Record<Franja['categoria'], string> = {
   valle: 'Económico', normal: 'Estándar', pico: 'Hora punta',
 };
 
+// v3 (SDD 001): integrado con la API real — PantallaDisponibilidad (P01) + PantallaConfirmacion (P02)
 export const soles = (n: number) =>
   n.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -43,7 +57,12 @@ export function Reservar({
   const [toast, setToast] = useState<Toast | null>(null);
   const [cargando, setCargando] = useState(true);
   const [reservando, setReservando] = useState<number | null>(null);
-  const [confirmar, setConfirmar] = useState<{ hora: number; precio: number } | null>(null);
+  // PantallaConfirmacion (P02): precio mostrado + desglose del Tarifario; `previo` indica el curso 7a (E02)
+  const [confirmar, setConfirmar] = useState<{ hora: number; precio: number; previo?: number; desglose: Tarifario } | null>(null);
+  // E01 (curso 7b) y error de criterios (curso 2a)
+  const [avisoE01, setAvisoE01] = useState<string | null>(null);
+  const [errorBusqueda, setErrorBusqueda] = useState<string | null>(null);
+  const [pendiente, setPendiente] = useState<{ reserva: ReservaPendiente; hora: number } | null>(null);
   const [recibo, setRecibo] = useState<Recibo | null>(null);
 
   useEffect(() => {
@@ -56,8 +75,12 @@ export function Reservar({
   async function cargar() {
     if (espacioId == null) return;
     setCargando(true);
+    setErrorBusqueda(null);
     try {
       setDisp(await getDisponibilidad(espacioId, fecha));
+    } catch (e: any) {
+      setDisp(null);
+      setErrorBusqueda(e instanceof ErrorApi ? e.message : 'No se pudo consultar la disponibilidad.');
     } finally {
       setCargando(false);
     }
@@ -75,26 +98,54 @@ export function Reservar({
 
   async function confirmarReserva() {
     if (espacioId == null || !disp || !confirmar) return;
-    const hora = confirmar.hora;
-    const precio = confirmar.precio;
+    const { hora, precio } = confirmar;
     setReservando(hora);
     try {
-      await crearReserva(espacioId, fecha, hora, usuario.nombre);
-      onReservaCreada();
+      // v2: el backend recalcula la tarifa y registra la reserva PENDIENTE de pago (10 min)
+      const reserva = await crearReserva(espacioId, fecha, hora, usuario.nombre, precio);
       setConfirmar(null);
-      setRecibo({
-        codigo: `YM-${Date.now().toString().slice(-6)}`,
-        espacio: disp.espacio.nombre, tipo: disp.espacio.tipo,
-        fecha, hora, precio, cliente: usuario.nombre,
-        emitido: new Date().toLocaleString('es-PE'),
-      });
+      setPendiente({ reserva, hora });
       await cargar();
     } catch (e: any) {
-      setConfirmar(null);
-      setToast({ tipo: 'error', texto: e.message || 'No se pudo reservar' });
+      if (e instanceof TarifaActualizada) {
+        // Curso 7a (E02): la tarifa cambió; se muestra la nueva con su desglose y se pide confirmar de nuevo
+        setConfirmar({ hora, precio: e.precio, previo: e.precioAnterior, desglose: e.desglose });
+      } else if (e instanceof FranjaTomada) {
+        // Curso 7b (E01): otro cliente tomó la franja; no se cobra nada y se muestra la grilla actualizada
+        setConfirmar(null);
+        setAvisoE01(`La franja de las ${String(hora).padStart(2, '0')}:00 acaba de ser reservada por otro cliente. No se realizó ningún cobro; elige otro horario en la grilla actualizada.`);
+      } else {
+        setConfirmar(null);
+        setToast({ tipo: 'error', texto: e.message || 'No se pudo reservar' });
+      }
+      await cargar();
     } finally {
       setReservando(null);
     }
+  }
+
+  function pagado(res: ResultadoPago) {
+    if (!pendiente || !disp) return;
+    setRecibo({
+      id: pendiente.reserva.id,
+      numero: res.comprobante.numero,
+      codigo: pendiente.reserva.codigo,
+      espacio: disp.espacio.nombre, tipo: disp.espacio.tipo,
+      fecha, hora: pendiente.hora, precio: pendiente.reserva.precio, cliente: usuario.nombre,
+      emitido: new Date().toLocaleString('es-PE'),
+      pago: `${res.detalle} · Op. ${res.nroOperacion}`,
+    });
+    setPendiente(null);
+    onReservaCreada();
+    cargar();
+  }
+
+  async function cancelarPendiente() {
+    if (!pendiente) return;
+    await cancelarReserva(pendiente.reserva.id).catch(() => undefined);
+    setPendiente(null);
+    setToast({ tipo: 'ok', texto: 'Reserva cancelada. La franja quedó libre.' });
+    cargar();
   }
 
   const espacioSel = espacios.find((e) => e.id === espacioId);
@@ -139,7 +190,7 @@ export function Reservar({
           <label htmlFor="fecha">Fecha de juego</label>
           <div className="control">
             <Icon.calendar className="control__icon" width={18} height={18} aria-hidden="true" />
-            <input id="fecha" type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
+            <input id="fecha" type="date" value={fecha} min={fechaLocal(new Date())} onChange={(e) => setFecha(e.target.value)} />
           </div>
         </div>
       </section>
@@ -162,6 +213,20 @@ export function Reservar({
           <span className="rango">Desde <b>S/ {soles(stats.min)}</b> hasta <b>S/ {soles(stats.max)}</b></span>
         )}
       </div>
+
+      {avisoE01 && (
+        <div className="alerta alerta--error" role="alert">
+          <Icon.alert width={18} height={18} />
+          <div><b>Esa franja ya no está disponible</b><span>{avisoE01}</span></div>
+          <button className="toast__x" onClick={() => setAvisoE01(null)} aria-label="Cerrar aviso">×</button>
+        </div>
+      )}
+      {errorBusqueda && (
+        <div className="alerta alerta--warn" role="alert">
+          <Icon.alert width={18} height={18} />
+          <div><b>Revisa la fecha</b><span>{errorBusqueda}</span></div>
+        </div>
+      )}
 
       {cargando ? (
         <section className="grilla" aria-busy="true">
@@ -190,7 +255,7 @@ export function Reservar({
                   ? <p className="slot__ahorro"><Icon.trend width={12} height={12} /> Ahorras S/ {soles(ahorro)}</p>
                   : <p className="slot__ahorro slot__ahorro--none">{ocupada ? '' : 'Horario de mayor demanda'}</p>}
                 <button className="btn" disabled={ocupada || enCurso}
-                  onClick={() => setConfirmar({ hora: f.hora, precio: f.precio })}
+                  onClick={() => { setAvisoE01(null); setConfirmar({ hora: f.hora, precio: f.precio, desglose: f.desglose }); }}
                   aria-label={ocupada ? `Horario de las ${f.hora}:00 reservado`
                     : `Reservar ${f.hora}:00 por S/ ${soles(f.precio)}`}>
                   {ocupada ? 'Reservado' : enCurso ? 'Reservando…' : 'Reservar'}
@@ -211,27 +276,47 @@ export function Reservar({
         con más días de anticipación y en horarios de menor demanda consigues mejores precios.
       </footer>
 
-      {/* Confirmación */}
+      {/* Confirmación (v2: desglose del precio + aviso de tarifa actualizada) */}
       {confirmar && disp && (
-        <Modal titulo="Confirmar reserva" onClose={() => setConfirmar(null)} ancho={420}>
+        <Modal titulo="Confirmar reserva" onClose={() => setConfirmar(null)} ancho={480}>
           <div className="confirmar">
+            {confirmar.previo != null && (
+              <div className="alerta alerta--warn" role="alert">
+                <Icon.alert width={18} height={18} />
+                <div><b>El precio de esta franja se actualizó</b>
+                  <span>Mientras revisabas, la ocupación del día subió a {confirmar.desglose.ocupacionPct} %. El precio pasó de
+                    S/ {soles(confirmar.previo)} a S/ {soles(confirmar.precio)}. Confirma de nuevo para continuar.</span></div>
+              </div>
+            )}
             <dl className="confirmar__datos">
               <div><dt>Cancha</dt><dd>{disp.espacio.nombre}</dd></div>
               <div><dt>Fecha</dt><dd style={{ textTransform: 'capitalize' }}>{fechaLarga}</dd></div>
               <div><dt>Horario</dt><dd>{String(confirmar.hora).padStart(2, '0')}:00 – {String(confirmar.hora + 1).padStart(2, '0')}:00</dd></div>
-              <div><dt>A nombre de</dt><dd>{usuario.nombre}</dd></div>
             </dl>
+            <div className="confirmar__desglose">
+              <DesgloseTarifa t={confirmar.desglose} hora={confirmar.hora} />
+            </div>
             <div className="confirmar__total">
               <span>Total a pagar</span>
-              <b>S/ {soles(confirmar.precio)}</b>
+              <b>{confirmar.previo != null && <span className="precio-previo">S/ {soles(confirmar.previo)}</span>}S/ {soles(confirmar.precio)}</b>
             </div>
+            <p className="pago__nota"><Icon.clock width={14} height={14} /> Al confirmar, la franja queda reservada a tu nombre por 10 minutos para que completes el pago.</p>
             <div className="confirmar__acciones">
-              <button className="btn-ghost" onClick={() => setConfirmar(null)}>Cancelar</button>
+              <button className="btn-ghost" onClick={() => setConfirmar(null)}>Elegir otra franja</button>
               <button className="btn btn--primary" disabled={reservando != null} onClick={confirmarReserva}>
-                {reservando != null ? 'Procesando…' : 'Confirmar reserva'}
+                {reservando != null ? 'Procesando…' : 'Confirmar y pagar'}
               </button>
             </div>
           </div>
+        </Modal>
+      )}
+
+      {/* Pago (v2: PantallaPago con pasarela, plazo de 10 minutos y cursos alternos) */}
+      {pendiente && disp && (
+        <Modal titulo="Pagar reserva" onClose={() => setPendiente(null)} ancho={480}>
+          <Pago reserva={pendiente.reserva} espacio={disp.espacio.nombre} fechaLarga={fechaLarga} hora={pendiente.hora}
+            onPagado={pagado} onCancelar={cancelarPendiente}
+            onBuscarOtra={() => { setPendiente(null); cargar(); }} />
         </Modal>
       )}
 

@@ -9,6 +9,6 @@ async function bootstrap() {
   app.enableCors();
   const port = process.env.PORT || 3000;
   await app.listen(port);
-  console.log(`[Yield Management] API disponible en http://localhost:${port}/api`);
+  console.log(`[EspaciosCloud] API disponible en http://localhost:${port}/api`);
 }
 bootstrap();
