@@ -1,0 +1,129 @@
+openapi: 3.0.3
+info:
+  title: EspaciosCloud — API de reservas (CU-01)
+  version: 1.0.0
+  description: >
+    Contrato de la funcionalidad 001-reservar-espacio. Rutas bajo el prefijo /api.
+    Las rutas con candado exigen Authorization: Bearer <JWT>.
+servers:
+  - url: http://localhost:3000/api
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer, bearerFormat: JWT }
+  schemas:
+    Franja:
+      type: object
+      properties:
+        hora: { type: integer, example: 18 }
+        precio: { type: number, example: 112.4 }
+        categoria: { type: string, enum: [valle, normal, pico] }
+        factor: { type: number, example: 1.405 }
+        disponible: { type: boolean }
+        desglose: { $ref: '#/components/schemas/Tarifario' }
+    Tarifario:
+      type: object
+      properties:
+        tarifaBase: { type: number }
+        factorAntelacion: { type: number, description: 'ajuste negativo por antelación' }
+        factorOcupacion: { type: number }
+        factorTipoHora: { type: number }
+        factorTotal: { type: number, minimum: 0.7, maximum: 1.8 }
+        tarifaFinal: { type: number }
+    Disponibilidad:
+      type: object
+      properties:
+        espacio: { type: object }
+        fecha: { type: string, format: date }
+        ocupacionPct: { type: integer }
+        franjas: { type: array, items: { $ref: '#/components/schemas/Franja' } }
+    CrearReserva:
+      type: object
+      required: [espacioId, fecha, hora, tarifaMostrada]
+      properties:
+        espacioId: { type: integer }
+        fecha: { type: string, format: date }
+        hora: { type: integer, minimum: 8, maximum: 21 }
+        tarifaMostrada: { type: number }
+        cliente: { type: string }
+    ReservaPendiente:
+      type: object
+      properties:
+        id: { type: integer }
+        codigo: { type: string, example: EC-261108-K3P9 }
+        estado: { type: string, example: pendiente }
+        precio: { type: number }
+        desglose: { $ref: '#/components/schemas/Tarifario' }
+        fechaLimitePago: { type: string, format: date-time }
+        segundosRestantes: { type: integer, example: 600 }
+    Pagar:
+      type: object
+      required: [tokenPago]
+      properties:
+        medio: { type: string, enum: [tarjeta], default: tarjeta }
+        tokenPago: { type: string, example: tkn_test_1111_x8f2 }
+    ResultadoPago:
+      type: object
+      properties:
+        estado: { type: string, example: confirmada }
+        nroOperacion: { type: string }
+        comprobante: { type: object, properties: { numero: { type: string }, fechaEmision: { type: string } } }
+    Error:
+      type: object
+      properties:
+        statusCode: { type: integer }
+        codigo: { type: string, enum: [FECHA_INVALIDA, TARIFA_ACTUALIZADA, FRANJA_TOMADA, PAGO_RECHAZADO, RESERVA_VENCIDA, TRANSICION_INVALIDA] }
+        message: { type: string }
+paths:
+  /espacios:
+    get:
+      summary: Lista los espacios
+      responses: { '200': { description: OK } }
+  /espacios/{id}/disponibilidad:
+    get:
+      summary: Grilla del día con tarifa dinámica (CU-01 pasos 1–3, CU-01.1)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+        - { name: fecha, in: query, required: true, schema: { type: string, format: date } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Disponibilidad' } } } }
+        '400': { description: 'FECHA_INVALIDA (curso 2a)', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /reservas:
+    post:
+      summary: Confirma y registra la reserva PENDIENTE (pasos 6–8)
+      security: [{ bearer: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/CrearReserva' } } } }
+      responses:
+        '201': { description: Reserva pendiente, content: { application/json: { schema: { $ref: '#/components/schemas/ReservaPendiente' } } } }
+        '400': { description: FECHA_INVALIDA }
+        '409':
+          description: 'TARIFA_ACTUALIZADA (curso 7a, incluye precioAnterior, precio y desglose) o FRANJA_TOMADA (curso 7b)'
+  /reservas/{id}/pagar:
+    post:
+      summary: Paga la reserva con un token de la pasarela (pasos 9–11, CU-01.2)
+      security: [{ bearer: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Pagar' } } } }
+      responses:
+        '200': { description: Pago aprobado, content: { application/json: { schema: { $ref: '#/components/schemas/ResultadoPago' } } } }
+        '402': { description: 'PAGO_RECHAZADO (curso 10a); la reserva sigue pendiente' }
+        '409': { description: 'TRANSICION_INVALIDA (la reserva no está pendiente)' }
+        '410': { description: 'RESERVA_VENCIDA (curso 10b)' }
+  /reservas/{id}/cancelar:
+    patch:
+      summary: El Cliente desiste de una reserva pendiente (curso 9a)
+      security: [{ bearer: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { '200': { description: Reserva cancelada } }
+  /reservas/{id}/comprobante:
+    get:
+      summary: Descarga el comprobante en PDF (paso 12)
+      security: [{ bearer: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses:
+        '200': { description: PDF, content: { application/pdf: {} } }
+        '409': { description: La reserva no está confirmada }
+  /reservas/mias:
+    get:
+      summary: Reservas del usuario autenticado
+      security: [{ bearer: [] }]
+      responses: { '200': { description: OK } }

@@ -1,0 +1,52 @@
+# Investigación (fase 0): Reservar espacio
+
+## D1. Bloqueo concurrente de la franja
+
+- **Decisión**: índice único **filtrado** en SQL Server sobre `(espacioId, fecha, hora)` con
+  `WHERE estado IN ('pendiente','confirmada')`, y la inserción dentro de una transacción `SERIALIZABLE`. Los errores
+  2627/2601 se traducen a `409 FRANJA_TOMADA`.
+- **Razón**: la base de datos es la única que ve todas las solicitudes; un "SELECT y luego INSERT" deja una ventana de
+  carrera. El filtro permite que una reserva cancelada no ocupe la franja.
+- **Alternativas**: bloqueo en memoria (no sirve con 2 instancias de App Service); bloqueo optimista con versión
+  (requiere una fila por franja que hoy no existe).
+
+## D2. Recálculo de tarifa y antelación discreta
+
+- **Decisión**: la antelación se mide en **horas completas** hasta el inicio de la franja (`Math.floor`). La tarifa
+  recalculada se compara con la mostrada al céntimo.
+- **Razón**: con antelación continua, el precio cambiaría unos céntimos cada minuto y el curso 7a se dispararía sin
+  motivo de negocio. Con horas completas, solo cambia si sube la ocupación o se cruza una hora.
+- **Alternativas**: tolerancia de ±1 %: oculta cambios reales de ocupación (incumple el principio V).
+
+## D3. Tokenización del pago
+
+- **Decisión**: el navegador convierte la tarjeta en un `tokenPago` (`tkn_test_<últimos4>_<aleatorio>`) con un
+  tokenizador *sandbox* que imita a Culqi.js/Niubiz; la API solo recibe el token. `PasarelaSandboxAdapter`
+  implementa `IPasarelaPago` con tarjetas de prueba:
+
+  | Tarjeta de prueba | Resultado |
+  |---|---|
+  | 4111 1111 1111 1111 | Aprobada |
+  | 4000 0000 0000 0002 | Rechazada: "Fondos insuficientes" |
+  | 4000 0000 0000 0119 | Pasarela sin respuesta (tiempo agotado) |
+
+- **Razón**: cumple PCI DSS (principio IV) y permite probar los cursos 10 y 10a sin terceros.
+- **Alternativas**: enviar el número de tarjeta a la API (prohibido por la constitución).
+
+## D4. Temporizador de vencimiento
+
+- **Decisión**: `@nestjs/schedule` con `@Interval(60000)` en `TemporizadorExpiracion`, que llama a
+  `GestorReserva.liberarReservasVencidas()`. La actualización usa
+  `UPDATE … WHERE estado='pendiente' AND fechaLimitePago < @ahora`, idempotente entre instancias.
+- **Razón**: coincide con el diseño (intervaloSeg = 60) y cumple SC-004 (< 2 min).
+- **Alternativas**: Azure Functions con disparador de tiempo (se evalúa en Transición si se escala).
+
+## D5. Comprobante en PDF
+
+- **Decisión**: `pdfkit` genera el PDF en memoria en `GET /api/reservas/:id/comprobante`.
+- **Razón**: librería madura, sin dependencias nativas; el comprobante no se almacena, se regenera desde los datos.
+
+## D6. Reloj inyectable
+
+- **Decisión**: proveedor `RELOJ` con `ahora(): Date`; en e2e se reemplaza por un reloj controlable.
+- **Razón**: probar el vencimiento de 10 minutos y la antelación de forma determinista.
