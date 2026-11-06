@@ -1,0 +1,67 @@
+import { calcular } from './motor';
+import { soles } from './Reservar';
+
+const ETIQUETA = { valle: 'Valle', normal: 'Normal', pico: 'Pico' } as const;
+
+export function DetallePrecio({
+  base, antelacionHoras, ocupacionPct, hora,
+}: {
+  base: number; antelacionHoras: number; ocupacionPct: number; hora: number;
+}) {
+  const d = calcular(base, antelacionHoras, ocupacionPct, hora);
+  const f = (n: number) => (n >= 0 ? '+' : '−') + Math.abs(n).toFixed(4);
+
+  return (
+    <div className="detalle">
+      <p className="detalle__intro">
+        Franja <b>{String(hora).padStart(2, '0')}:00</b> ·{' '}
+        <span className={`slot__badge badge--${d.categoria}`}>{ETIQUETA[d.categoria]}</span>
+      </p>
+
+      <ol className="detalle__pasos">
+        <li>
+          <span>Factor inicial</span>
+          <b>1.0000</b>
+        </li>
+        <li>
+          <span>Antelación ({Math.round(antelacionHoras)} h){antelacionHoras >= 72 && ' — máx.'}</span>
+          <b className="neg">{f(d.pasoAntelacion)}</b>
+        </li>
+        <li>
+          <span>Ocupación ({ocupacionPct}%)</span>
+          <b className="pos">{f(d.pasoOcupacion)}</b>
+        </li>
+        <li>
+          <span>Tipo de hora ({ETIQUETA[d.categoria]})</span>
+          <b className={d.pasoHora >= 0 ? 'pos' : 'neg'}>{d.pasoHora === 0 ? '0.0000' : f(d.pasoHora)}</b>
+        </li>
+        <li className="detalle__sub">
+          <span>Factor bruto</span>
+          <b>{d.factorBruto.toFixed(4)}</b>
+        </li>
+        {d.clamp && (
+          <li className="detalle__clamp">
+            <span>Límite de seguridad [0.70 – 1.80]</span>
+            <b>{d.clamp === 'inferior' ? '↑ 0.7000' : '↓ 1.8000'}</b>
+          </li>
+        )}
+        <li className="detalle__total">
+          <span>Factor final</span>
+          <b>×{d.factorExacto.toFixed(4)}</b>
+        </li>
+      </ol>
+
+      <div className="detalle__formula">
+        <span>S/ {soles(base)}</span>
+        <span className="op">×</span>
+        <span>{d.factorExacto.toFixed(4)}</span>
+        <span className="op">=</span>
+        <b>S/ {soles(d.precio)}</b>
+      </div>
+
+      <p className="detalle__nota">
+        Mismo algoritmo del motor en el backend (NestJS). El factor se acota entre 0.70 y 1.80.
+      </p>
+    </div>
+  );
+}

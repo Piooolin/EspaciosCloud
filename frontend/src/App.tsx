@@ -1,0 +1,116 @@
+import { useState } from 'react';
+import { Icon } from './icons';
+import { useTema, useUsuario, useMisReservas } from './sesion';
+import { Login } from './Login';
+import { Reservar } from './Reservar';
+import { MisReservas } from './MisReservas';
+import { AdminPanel } from './AdminPanel';
+import { AdminAnalisis } from './AdminAnalisis';
+
+type Vista = 'reservar' | 'mis-reservas' | 'panel' | 'analisis';
+
+export function App() {
+  const [tema, toggleTema] = useTema();
+  const [usuario, entrar, salir] = useUsuario();
+  const { reservas, recargar, cancelar } = useMisReservas(!!usuario);
+  const [vista, setVista] = useState<Vista>('reservar');
+  const [menu, setMenu] = useState(false);
+
+  if (!usuario) {
+    return <Login onEntrar={(u, token) => { entrar(u, token); setVista(u.rol === 'admin' ? 'panel' : 'reservar'); }}
+      tema={tema} onTema={toggleTema} />;
+  }
+
+  const esAdmin = usuario.rol === 'admin';
+  const activas = reservas.filter((r) => r.estado !== 'cancelada').length;
+
+  // Vista efectiva según el rol (evita estados cruzados)
+  const vistaAdmin = vista === 'analisis' ? 'analisis' : 'panel';
+  const vistaCliente = vista === 'mis-reservas' ? 'mis-reservas' : 'reservar';
+
+  const navCliente = [
+    { id: 'reservar', txt: 'Reservar', ico: <Icon.calendarCheck width={16} height={16} /> },
+    { id: 'mis-reservas', txt: 'Mis reservas', ico: <Icon.list width={16} height={16} />, badge: activas },
+  ] as const;
+  const navAdmin = [
+    { id: 'panel', txt: 'Panel', ico: <Icon.grid width={16} height={16} /> },
+    { id: 'analisis', txt: 'Análisis de tarifas', ico: <Icon.trend width={16} height={16} /> },
+  ] as const;
+  const items = esAdmin ? navAdmin : navCliente;
+  const actual = esAdmin ? vistaAdmin : vistaCliente;
+
+  return (
+    <div className="app">
+      <header className="topbar">
+        <div className="topbar__inner">
+          <div className="brand">
+            <span className="brand__mark" aria-hidden="true"><Icon.bolt width={22} height={22} /></span>
+            <div className="brand__txt">
+              <h1>{esAdmin ? 'Yield Management' : 'Canchas Deportivas'}</h1>
+              <p>{esAdmin ? 'Consola de administración' : 'Reserva tu cancha en minutos'}</p>
+            </div>
+          </div>
+
+          <nav className="nav" aria-label="Secciones">
+            {items.map((it) => (
+              <button key={it.id} className={`nav__item ${actual === it.id ? 'is-active' : ''}`}
+                onClick={() => setVista(it.id as Vista)}>
+                {it.ico} {it.txt}
+                {'badge' in it && it.badge! > 0 && <span className="nav__badge">{it.badge}</span>}
+              </button>
+            ))}
+          </nav>
+
+          <div className="topbar__right">
+            <button className="icon-btn" onClick={toggleTema}
+              aria-label={tema === 'dark' ? 'Activar modo claro' : 'Activar modo oscuro'}>
+              {tema === 'dark' ? <Icon.sun width={18} height={18} /> : <Icon.moon width={18} height={18} />}
+            </button>
+
+            <div className="usuario">
+              <button className="usuario__btn" onClick={() => setMenu((m) => !m)} aria-expanded={menu}>
+                <span className={`avatar ${esAdmin ? 'avatar--admin' : ''}`}>
+                  {esAdmin ? <Icon.shield width={16} height={16} /> : <Icon.user width={16} height={16} />}
+                </span>
+                <span className="usuario__nombre">{usuario.nombre}</span>
+              </button>
+              {menu && (
+                <div className="menu" onMouseLeave={() => setMenu(false)}>
+                  <div className="menu__head">
+                    <b>{usuario.nombre}</b>
+                    <span>{usuario.email}</span>
+                    <span className={`rol-tag ${esAdmin ? 'rol-tag--admin' : ''}`}>
+                      {esAdmin ? 'Administrador' : 'Cliente'}
+                    </span>
+                  </div>
+                  <button className="menu__item" onClick={() => { salir(); setMenu(false); }}>
+                    <Icon.logout width={16} height={16} /> Cerrar sesión
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Navegación móvil */}
+        <nav className="nav-mobile" aria-label="Secciones">
+          {items.map((it) => (
+            <button key={it.id} className={actual === it.id ? 'is-active' : ''}
+              onClick={() => setVista(it.id as Vista)}>
+              {it.ico} {it.txt}
+              {'badge' in it && it.badge! > 0 && <span className="nav__badge">{it.badge}</span>}
+            </button>
+          ))}
+        </nav>
+      </header>
+
+      <main className="container">
+        {esAdmin
+          ? (vistaAdmin === 'analisis' ? <AdminAnalisis /> : <AdminPanel />)
+          : (vistaCliente === 'mis-reservas'
+              ? <MisReservas reservas={reservas} onCancelar={cancelar} />
+              : <Reservar usuario={usuario} onReservaCreada={recargar} />)}
+      </main>
+    </div>
+  );
+}

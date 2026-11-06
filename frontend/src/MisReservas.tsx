@@ -1,0 +1,90 @@
+import { Icon } from './icons';
+import { MiReserva } from './api';
+import { soles } from './Reservar';
+
+const ESTADO = {
+  confirmada: { txt: 'Confirmada', cls: 'est--ok' },
+  completada: { txt: 'Completada', cls: 'est--done' },
+  cancelada: { txt: 'Cancelada', cls: 'est--cancel' },
+} as const;
+
+type EstadoMostrado = keyof typeof ESTADO;
+
+// El backend guarda 'confirmada' / 'cancelada'. Mostramos 'completada' cuando la
+// fecha y hora de una reserva confirmada ya pasaron.
+function estadoMostrado(r: MiReserva): EstadoMostrado {
+  if (r.estado === 'cancelada') return 'cancelada';
+  const inicio = new Date(`${r.fecha}T${String(r.hora).padStart(2, '0')}:00:00`);
+  return inicio.getTime() < Date.now() ? 'completada' : 'confirmada';
+}
+
+function fechaCorta(f: string) {
+  const [y, m, d] = f.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString('es-PE', {
+    weekday: 'short', day: 'numeric', month: 'short', year: 'numeric',
+  });
+}
+
+export function MisReservas({
+  reservas,
+  onCancelar,
+}: {
+  reservas: MiReserva[];
+  onCancelar: (id: number) => void;
+}) {
+  const activas = reservas.filter((r) => r.estado !== 'cancelada');
+  const total = activas.reduce((s, r) => s + r.precio, 0);
+
+  return (
+    <section aria-label="Mis reservas">
+      <div className="seccion-head">
+        <div>
+          <h2 className="seccion-titulo">Mis reservas</h2>
+          <p className="seccion-sub">Historial y próximas reservas de tu cuenta.</p>
+        </div>
+        <div className="resumen-pill">
+          <span><b>{activas.length}</b> activas</span>
+          <span className="resumen-pill__sep" />
+          <span>Total <b>S/ {soles(total)}</b></span>
+        </div>
+      </div>
+
+      {reservas.length === 0 ? (
+        <div className="vacio">
+          <Icon.calendarCheck width={28} height={28} aria-hidden="true" />
+          <p>Aún no tienes reservas. Ve a <b>Reservar</b> para crear la primera.</p>
+        </div>
+      ) : (
+        <div className="reservas">
+          {reservas.map((r) => {
+            const estado = estadoMostrado(r);
+            const e = ESTADO[estado];
+            return (
+              <article key={r.id} className={`reserva ${estado === 'cancelada' ? 'is-cancel' : ''}`}>
+                <span className="reserva__ico" aria-hidden="true"><Icon.calendarCheck width={20} height={20} /></span>
+                <div className="reserva__main">
+                  <div className="reserva__top">
+                    <h3>{r.espacio}</h3>
+                    <span className={`est ${e.cls}`}>{e.txt}</span>
+                  </div>
+                  <p className="reserva__meta">
+                    {r.tipo} · {fechaCorta(r.fecha)} · {String(r.hora).padStart(2, '0')}:00–{String(r.hora + 1).padStart(2, '0')}:00
+                  </p>
+                </div>
+                <div className="reserva__precio">
+                  <span className="reserva__monto">S/ {soles(r.precio)}</span>
+                  <span className="reserva__cod">#{r.id}</span>
+                </div>
+                {estado === 'confirmada' && (
+                  <button className="btn-ghost btn-ghost--danger" onClick={() => onCancelar(r.id)}>
+                    <Icon.x width={15} height={15} /> Cancelar
+                  </button>
+                )}
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}
