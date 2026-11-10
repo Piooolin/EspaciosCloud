@@ -6,6 +6,15 @@ import { Reservar } from './Reservar';
 import { MisReservas } from './MisReservas';
 import { AdminPanel } from './AdminPanel';
 import { AdminAnalisis } from './AdminAnalisis';
+import { Modal } from './Modal';
+import { Pago } from './Pago';
+import { Comprobante, Recibo } from './Comprobante';
+import { MiReserva, ResultadoPago, getMisReservas } from './api';
+
+function fechaLargaDe(f: string) {
+  const [y, m, d] = f.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+}
 
 type Vista = 'reservar' | 'mis-reservas' | 'panel' | 'analisis';
 
@@ -15,6 +24,15 @@ export function App() {
   const { reservas, recargar, cancelar } = useMisReservas(!!usuario);
   const [vista, setVista] = useState<Vista>('reservar');
   const [menu, setMenu] = useState(false);
+  // Retomar el pago de una reserva pendiente desde «Mis reservas»
+  const [pagando, setPagando] = useState<MiReserva | null>(null);
+  const [recibo, setRecibo] = useState<Recibo | null>(null);
+
+  async function retomarPago(id: number) {
+    const fresca = (await getMisReservas().catch(() => [] as MiReserva[])).find((r) => r.id === id);
+    if (fresca && fresca.estado === 'pendiente') setPagando(fresca);
+    else recargar();
+  }
   // Al abrir «Mis reservas» se vuelven a leer los estados (pendiente, confirmada, cancelada)
   useEffect(() => { if (vista === 'mis-reservas') recargar(); }, [vista]);
 
@@ -110,9 +128,35 @@ export function App() {
         {esAdmin
           ? (vistaAdmin === 'analisis' ? <AdminAnalisis /> : <AdminPanel />)
           : (vistaCliente === 'mis-reservas'
-              ? <MisReservas reservas={reservas} onCancelar={cancelar} />
+              ? <MisReservas reservas={reservas} onCancelar={cancelar} onPagar={retomarPago} />
               : <Reservar usuario={usuario} onReservaCreada={recargar} />)}
       </main>
+
+      {pagando && (
+        <Modal titulo="Pagar reserva" onClose={() => { setPagando(null); recargar(); }} ancho={480}>
+          <Pago
+            reserva={{ id: pagando.id, codigo: pagando.codigo, estado: 'pendiente', precio: pagando.precio,
+              desglose: undefined as any, fechaLimitePago: '', segundosRestantes: pagando.segundosRestantes }}
+            espacio={pagando.espacio} fechaLarga={fechaLargaDe(pagando.fecha)} hora={pagando.hora}
+            onPagado={(res: ResultadoPago) => {
+              setRecibo({
+                id: pagando.id, numero: res.comprobante.numero, codigo: pagando.codigo, espacio: pagando.espacio,
+                tipo: pagando.tipo, fecha: pagando.fecha, hora: pagando.hora, precio: pagando.precio,
+                cliente: usuario.nombre, emitido: new Date().toLocaleString('es-PE'),
+                pago: `${res.detalle} · Op. ${res.nroOperacion}`,
+              });
+              setPagando(null);
+              recargar();
+            }}
+            onCancelar={async () => { await cancelar(pagando.id).catch(() => undefined); setPagando(null); }}
+            onBuscarOtra={() => { setPagando(null); recargar(); setVista('reservar'); }} />
+        </Modal>
+      )}
+      {recibo && (
+        <Modal titulo="¡Reserva confirmada!" onClose={() => setRecibo(null)} ancho={420}>
+          <Comprobante recibo={recibo} onClose={() => setRecibo(null)} />
+        </Modal>
+      )}
     </div>
   );
 }

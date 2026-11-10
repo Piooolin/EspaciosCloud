@@ -105,6 +105,7 @@ export function Reservar({
       const reserva = await crearReserva(espacioId, fecha, hora, usuario.nombre, precio);
       setConfirmar(null);
       setPendiente({ reserva, hora });
+      onReservaCreada();
       await cargar();
     } catch (e: any) {
       if (e instanceof TarifaActualizada) {
@@ -236,6 +237,7 @@ export function Reservar({
         <section className="grilla" aria-label="Horarios disponibles">
           {franjas.map((f, i) => {
             const ocupada = !f.disponible;
+            const pasada = !!f.pasada;
             const enCurso = reservando === f.hora;
             const mejor = mejorHora === f.hora && !ocupada;
             const ahorro = stats ? stats.max - f.precio : 0;
@@ -256,9 +258,9 @@ export function Reservar({
                   : <p className="slot__ahorro slot__ahorro--none">{ocupada ? '' : 'Horario de mayor demanda'}</p>}
                 <button className="btn" disabled={ocupada || enCurso}
                   onClick={() => { setAvisoE01(null); setConfirmar({ hora: f.hora, precio: f.precio, desglose: f.desglose }); }}
-                  aria-label={ocupada ? `Horario de las ${f.hora}:00 reservado`
+                  aria-label={pasada ? `Horario de las ${f.hora}:00 ya pasó` : ocupada ? `Horario de las ${f.hora}:00 reservado`
                     : `Reservar ${f.hora}:00 por S/ ${soles(f.precio)}`}>
-                  {ocupada ? 'Reservado' : enCurso ? 'Reservando…' : 'Reservar'}
+                  {pasada ? 'Ya pasó' : ocupada ? 'Reservado' : enCurso ? 'Reservando…' : 'Reservar'}
                 </button>
               </article>
             );
@@ -313,7 +315,11 @@ export function Reservar({
 
       {/* Pago (v2: PantallaPago con pasarela, plazo de 10 minutos y cursos alternos) */}
       {pendiente && disp && (
-        <Modal titulo="Pagar reserva" onClose={() => setPendiente(null)} ancho={480}>
+        <Modal titulo="Pagar reserva" onClose={() => {
+          setPendiente(null);
+          onReservaCreada();
+          setToast({ tipo: 'ok', texto: 'Tu reserva quedó pendiente de pago. Puedes pagarla desde «Mis reservas» antes de que venza.' });
+        }} ancho={480}>
           <Pago reserva={pendiente.reserva} espacio={disp.espacio.nombre} fechaLarga={fechaLarga} hora={pendiente.hora}
             onPagado={pagado} onCancelar={cancelarPendiente}
             onBuscarOtra={() => { setPendiente(null); cargar(); }} />

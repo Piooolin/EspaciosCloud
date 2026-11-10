@@ -34,7 +34,25 @@ export function Pago({
   }, []);
   useEffect(() => { if (restante === 0) setVencida(true); }, [restante]);
 
+  const [errorDatos, setErrorDatos] = useState<string | null>(null);
+
+  /** Valida el formulario antes de tokenizar: un dato mal escrito no es un «pago rechazado». */
+  function validar(): string | null {
+    const digitos = numero.replace(/\D/g, '');
+    if (digitos.length < 13 || digitos.length > 19) return 'El número de tarjeta debe tener entre 13 y 19 dígitos.';
+    if (titular.trim().length < 3) return 'Escribe el nombre del titular como figura en la tarjeta.';
+    const m = /^(0[1-9]|1[0-2])\/?(\d{2})$/.exec(venc.trim());
+    if (!m) return 'El vencimiento debe tener el formato MM/AA.';
+    const finDeMes = new Date(2000 + Number(m[2]), Number(m[1]), 0, 23, 59, 59);
+    if (finDeMes.getTime() < Date.now()) return 'La tarjeta está vencida.';
+    if (!/^\d{3,4}$/.test(cvv.trim())) return 'El CVV debe tener 3 o 4 dígitos.';
+    return null;
+  }
+
   async function pagar() {
+    const problema = validar();
+    setErrorDatos(problema);
+    if (problema) return;
     setProcesando(true); setError(null);
     try {
       // RN-07: la tarjeta se tokeniza en el navegador; a la API solo viaja el token
@@ -80,7 +98,13 @@ export function Pago({
         <div className="alerta alerta--error" role="alert">
           <Icon.alert width={18} height={18} />
           <div><b>El pago fue rechazado</b>
-            <span>{error} No se realizó ningún cobro y la franja sigue reservada para ti; puedes intentar con otro medio de pago.</span></div>
+            <span>{error} No se realizó ningún cobro y la franja sigue reservada para ti; puedes intentar con otra tarjeta.</span></div>
+        </div>
+      )}
+      {errorDatos && (
+        <div className="alerta alerta--warn" role="alert">
+          <Icon.alert width={18} height={18} />
+          <div><b>Revisa los datos de la tarjeta</b><span>{errorDatos}</span></div>
         </div>
       )}
 

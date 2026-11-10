@@ -36,7 +36,7 @@ export function AdminPanel() {
       <div className="seccion-head">
         <div>
           <h2 className="seccion-titulo">Panel de administración</h2>
-          <p className="seccion-sub">Configura espacios y las reglas del motor de precios.</p>
+          <p className="seccion-sub">Configura espacios y las reglas del motor de precios. <span className="tag-pend">Datos de ejemplo · módulo planificado para la iteración C3</span></p>
         </div>
         <span className="resumen-pill"><Icon.shield width={15} height={15} /> Rol Administrador</span>
       </div>

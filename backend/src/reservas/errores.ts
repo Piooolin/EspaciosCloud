@@ -8,6 +8,13 @@ export class ErrorNegocio extends HttpException {
   }
 }
 
+/** Datos de la solicitud mal formados (espacio, tarifa, medio de pago). */
+export class DatosInvalidos extends ErrorNegocio {
+  constructor(message: string) {
+    super(HttpStatus.BAD_REQUEST, 'DATOS_INVALIDOS', message);
+  }
+}
+
 /** Curso 2a: fecha u hora pasada o con formato inválido. */
 export class FechaInvalida extends ErrorNegocio {
   constructor(message = 'La fecha ya pasó. Elige otra fecha.') {

@@ -47,7 +47,7 @@ export function AdminAnalisis() {
       <div className="seccion-head">
         <div>
           <h2 className="seccion-titulo">Análisis de tarifas</h2>
-          <p className="seccion-sub">Simula el motor de precios, revisa la curva del día y compara espacios.</p>
+          <p className="seccion-sub">Simula el motor de precios, revisa la curva del día y compara espacios. <span className="tag-pend">Simulación local · reportes planificados para la iteración C4</span></p>
         </div>
         <span className="resumen-pill"><Icon.shield width={15} height={15} /> Solo administrador</span>
       </div>

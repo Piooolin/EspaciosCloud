@@ -2,7 +2,7 @@
 // Solo valida el formato y delega en GestorReserva (principio VI).
 
 import {
-  Body, Controller, Get, HttpCode, Param, ParseIntPipe, Patch, Post, Query, Req, Res, UseGuards,
+  Body, Controller, ForbiddenException, Get, HttpCode, Param, ParseIntPipe, Patch, Post, Query, Req, Res, UseGuards,
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { JwtGuard } from '../auth/jwt.guard';
@@ -75,10 +75,11 @@ export class ReservaController {
     return this.gestor.listarMias(req.usuario.sub);
   }
 
-  // GET /api/reservas   (listado general para administración)
+  // GET /api/reservas   (listado general: solo administración, RN-08)
   @UseGuards(JwtGuard)
   @Get('reservas')
-  todas() {
+  todas(@Req() req: any) {
+    if (req.usuario?.rol !== 'admin') throw new ForbiddenException('Solo el administrador puede ver todas las reservas.');
     return this.gestor.listarTodas();
   }
 }

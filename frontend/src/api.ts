@@ -30,6 +30,8 @@ export interface Franja {
   categoria: Categoria;
   factor: number;
   disponible: boolean;
+  /** La franja de hoy ya empezó (no se puede reservar). */
+  pasada?: boolean;
   desglose: Tarifario;
 }
 

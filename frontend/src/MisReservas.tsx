@@ -31,9 +31,11 @@ function fechaCorta(f: string) {
 export function MisReservas({
   reservas,
   onCancelar,
+  onPagar,
 }: {
   reservas: MiReserva[];
   onCancelar: (id: number) => void;
+  onPagar: (id: number) => void;
 }) {
   const activas = reservas.filter((r) => r.estado === 'confirmada');
   const total = activas.reduce((s, r) => s + r.precio, 0);
@@ -46,7 +48,7 @@ export function MisReservas({
           <p className="seccion-sub">Historial y próximas reservas de tu cuenta.</p>
         </div>
         <div className="resumen-pill">
-          <span><b>{activas.length}</b> activas</span>
+          <span><b>{activas.length}</b> {activas.length === 1 ? 'confirmada' : 'confirmadas'}</span>
           <span className="resumen-pill__sep" />
           <span>Total <b>S/ {soles(total)}</b></span>
         </div>
@@ -80,6 +82,11 @@ export function MisReservas({
                   <span className="reserva__monto">S/ {soles(r.precio)}</span>
                   <span className="reserva__cod">{r.codigo}</span>
                 </div>
+                {estado === 'pendiente' && (
+                  <button className="btn btn--primary btn--sm" onClick={() => onPagar(r.id)}>
+                    Pagar
+                  </button>
+                )}
                 {estado === 'pendiente' && (
                   <button className="btn-ghost btn-ghost--danger" onClick={() => onCancelar(r.id)}>
                     <Icon.x width={15} height={15} /> Cancelar

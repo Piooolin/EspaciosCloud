@@ -13,7 +13,7 @@ import { ESTADOS_ACTIVOS, Reserva } from './entidades/reserva.entity';
 import { Pago } from './entidades/pago.entity';
 import { Comprobante } from './entidades/comprobante.entity';
 import {
-  FechaInvalida, FranjaTomada, PagoRechazado, ReservaVencida, TarifaActualizada, TransicionInvalida,
+  DatosInvalidos, FechaInvalida, FranjaTomada, PagoRechazado, ReservaVencida, TarifaActualizada, TransicionInvalida,
 } from './errores';
 
 export interface CrearReservaDto {
@@ -51,6 +51,11 @@ export class GestorReserva {
   // ------------------------------------------------------------------ Secuencia 1 (pasos 1–3)
   private validarFecha(fecha: string): void {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha || '')) throw new FechaInvalida('La fecha debe tener el formato AAAA-MM-DD.');
+    const [y, mo, d] = fecha.split('-').map(Number);
+    const real = new Date(y, mo - 1, d);
+    if (real.getFullYear() !== y || real.getMonth() !== mo - 1 || real.getDate() !== d) {
+      throw new FechaInvalida('Esa fecha no existe en el calendario.');
+    }
     if (fecha < fechaISO(this.reloj.ahora())) throw new FechaInvalida(); // curso 2a
   }
 
@@ -78,6 +83,7 @@ export class GestorReserva {
         categoria: t.categoria,
         factor: t.factorTotal,
         disponible: !ocupadas.has(hora) && !pasada,
+        pasada, // la interfaz la muestra como «Ya pasó», no como «Reservado»
         desglose: t,
       });
     }
@@ -92,7 +98,13 @@ export class GestorReserva {
   }
 
   // ------------------------------------------------------------------ Secuencia 2 (pasos 4–8)
-  async reservar(usuarioId: number, dto: CrearReservaDto) {
+  async reservar(usuarioId: number, entrada: CrearReservaDto) {
+    const espacioId = Number(entrada?.espacioId);
+    if (!Number.isInteger(espacioId) || espacioId <= 0) throw new DatosInvalidos('Indica el espacio que quieres reservar.');
+    if (entrada.tarifaMostrada != null && !Number.isFinite(Number(entrada.tarifaMostrada))) {
+      throw new DatosInvalidos('La tarifa mostrada no es un número válido.');
+    }
+    const dto = { ...entrada, espacioId };
     this.validarFecha(dto.fecha);
     const hora = Number(dto.hora);
     if (!Number.isInteger(hora) || hora < HORA_APERTURA || hora >= HORA_CIERRE) {
@@ -156,7 +168,10 @@ export class GestorReserva {
   }
 
   // ------------------------------------------------------------------ Secuencia 3 (pasos 9–12)
-  async pagar(usuarioId: number, id: number, dto: PagarDto) {
+  async pagar(usuarioId: number, id: number, entrada: PagarDto) {
+    // Clarificación de spec.md: en la versión 1.0 solo se acepta tarjeta.
+    if ((entrada.medio ?? 'tarjeta') !== 'tarjeta') throw new DatosInvalidos('Por ahora solo se acepta pago con tarjeta.');
+    const dto = { ...entrada, medio: 'tarjeta' };
     const reserva = await this.obtenerPropia(usuarioId, id);
     if (reserva.estado !== 'pendiente') {
       throw new TransicionInvalida(`La reserva ${reserva.codigo} ya está ${reserva.estado}.`);
@@ -184,6 +199,7 @@ export class GestorReserva {
         // Bloquea la fila: el temporizador no puede cancelarla mientras se confirma.
         const r = await m.findOne(Reserva, { where: { id }, lock: { mode: 'pessimistic_write' } });
         const ahora = this.reloj.ahora();
+        if (r.estado === 'confirmada') throw new TransicionInvalida('Esta reserva ya fue pagada.'); // doble clic en «Pagar»
         if (r.estaVencida(ahora)) throw new ReservaVencida();
         if (r.estado !== 'pendiente') throw new ReservaVencida(); // el temporizador ya la canceló
         r.confirmar();
@@ -211,6 +227,8 @@ export class GestorReserva {
       if (e instanceof ReservaVencida) {
         await this.pasarela.anular(resultado.nroOperacion);
         await this.reservas.update({ id, estado: 'pendiente' }, { estado: 'cancelada', motivoCancelacion: 'vencida' });
+      } else if (e instanceof TransicionInvalida) {
+        await this.pasarela.anular(resultado.nroOperacion); // segundo cobro del doble clic: se anula
       }
       throw e;
     }
