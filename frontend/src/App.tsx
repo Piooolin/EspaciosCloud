@@ -11,7 +11,7 @@ type Vista = 'reservar' | 'mis-reservas' | 'panel' | 'analisis';
 
 export function App() {
   const [tema, toggleTema] = useTema();
-  const [usuario, entrar, salir] = useUsuario();
+  const [usuario, entrar, salir, avisoSesion] = useUsuario();
   const { reservas, recargar, cancelar } = useMisReservas(!!usuario);
   const [vista, setVista] = useState<Vista>('reservar');
   const [menu, setMenu] = useState(false);
@@ -20,7 +20,7 @@ export function App() {
 
   if (!usuario) {
     return <Login onEntrar={(u, token) => { entrar(u, token); setVista(u.rol === 'admin' ? 'panel' : 'reservar'); }}
-      tema={tema} onTema={toggleTema} />;
+      tema={tema} onTema={toggleTema} aviso={avisoSesion} />;
   }
 
   const esAdmin = usuario.rol === 'admin';

@@ -55,8 +55,15 @@ function mensajeError(data: any, porDefecto: string): string {
   return data.message || porDefecto;
 }
 
+/** Evento que avisa a la app que el token venció o es inválido (la API respondió 401). */
+export const SESION_EXPIRADA = 'ym-sesion-expirada';
+
 async function json<T>(r: Response, porDefecto: string): Promise<T> {
   const data = await r.json().catch(() => null);
+  if (r.status === 401 && localStorage.getItem('ym-token')) {
+    window.dispatchEvent(new Event(SESION_EXPIRADA));
+    throw new ErrorApi(401, 'SESION_EXPIRADA', 'Tu sesión expiró. Vuelve a iniciar sesión.', data);
+  }
   if (!r.ok) throw new ErrorApi(r.status, data?.codigo, mensajeError(data, porDefecto), data);
   return data as T;
 }
@@ -157,6 +164,10 @@ export async function pagarReserva(id: number, medio: string, tokenPago: string)
 /** Descarga el comprobante en PDF generado por la API. */
 export async function descargarComprobante(id: number, codigo: string): Promise<void> {
   const r = await fetch(`${BASE}/reservas/${id}/comprobante`, { headers: authHeaders() });
+  if (r.status === 401) {
+    window.dispatchEvent(new Event(SESION_EXPIRADA));
+    throw new Error('Tu sesión expiró. Vuelve a iniciar sesión.');
+  }
   if (!r.ok) throw new Error('No se pudo descargar el comprobante');
   const url = URL.createObjectURL(await r.blob());
   const a = document.createElement('a');

@@ -9,10 +9,12 @@ export function Login({
   onEntrar,
   tema,
   onTema,
+  aviso,
 }: {
   onEntrar: (u: Usuario, token: string) => void;
   tema: Tema;
   onTema: () => void;
+  aviso?: string;
 }) {
   const [modo, setModo] = useState<Modo>('login');
   const [nombre, setNombre] = useState('');
@@ -142,9 +144,9 @@ export function Login({
           </div>
         </label>
 
-        {error && (
+        {(error || aviso) && (
           <p className="login__error" role="alert">
-            <Icon.alert width={15} height={15} /> {error}
+            <Icon.alert width={15} height={15} /> {error || aviso}
           </p>
         )}
 
@@ -180,7 +182,7 @@ export function Login({
         </div>
       </form>
 
-      <p className="login__pie">Proyecto académico · Análisis y Diseño de Sistemas I · Grupo 02</p>
+      <p className="login__pie">Proyecto académico · Análisis y Diseño de Sistemas II · USIL 2026-02</p>
     </div>
   );
 }

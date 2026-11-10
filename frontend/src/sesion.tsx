@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { getMisReservas, cancelarReserva as apiCancelarReserva, MiReserva } from './api';
+import { getMisReservas, cancelarReserva as apiCancelarReserva, MiReserva, SESION_EXPIRADA } from './api';
 
 /* ============ Tema (claro / oscuro) ============ */
 export type Tema = 'light' | 'dark';
@@ -28,16 +28,36 @@ export interface Usuario {
   rol: Rol;
 }
 
-export function useUsuario(): [Usuario | null, (u: Usuario, token: string) => void, () => void] {
+/** true si el JWT guardado ya venció (se lee el campo exp del token, sin llamar a la API). */
+function tokenVencido(token: string | null): boolean {
+  if (!token) return true;
+  try {
+    const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+    return typeof payload.exp === 'number' && payload.exp * 1000 <= Date.now();
+  } catch {
+    return true;
+  }
+}
+
+export function useUsuario(): [Usuario | null, (u: Usuario, token: string) => void, () => void, string] {
+  const [aviso, setAviso] = useState('');
   const [usuario, setUsuario] = useState<Usuario | null>(() => {
     const raw = localStorage.getItem('ym-usuario');
-    return raw ? (JSON.parse(raw) as Usuario) : null;
+    if (!raw) return null;
+    // Una sesión guardada de otro día no se restaura: el token ya no sirve.
+    if (tokenVencido(localStorage.getItem('ym-token'))) {
+      localStorage.removeItem('ym-usuario');
+      localStorage.removeItem('ym-token');
+      return null;
+    }
+    return JSON.parse(raw) as Usuario;
   });
 
   // Guarda el usuario autenticado y su token JWT (devueltos por el backend).
   function entrar(u: Usuario, token: string) {
     localStorage.setItem('ym-usuario', JSON.stringify(u));
     localStorage.setItem('ym-token', token);
+    setAviso('');
     setUsuario(u);
   }
   function salir() {
@@ -45,7 +65,18 @@ export function useUsuario(): [Usuario | null, (u: Usuario, token: string) => vo
     localStorage.removeItem('ym-token');
     setUsuario(null);
   }
-  return [usuario, entrar, salir];
+
+  // Si la API responde 401 (token vencido o inválido), se vuelve al inicio de sesión con un aviso.
+  useEffect(() => {
+    const alExpirar = () => {
+      salir();
+      setAviso('Tu sesión expiró. Vuelve a iniciar sesión.');
+    };
+    window.addEventListener(SESION_EXPIRADA, alExpirar);
+    return () => window.removeEventListener(SESION_EXPIRADA, alExpirar);
+  }, []);
+
+  return [usuario, entrar, salir, aviso];
 }
 
 /* ============ Reservas del usuario (leídas del backend / SQL Server) ============ */
