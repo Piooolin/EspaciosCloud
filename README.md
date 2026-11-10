@@ -20,6 +20,12 @@ frontend/                         ← React 18 + Vite
 .github/workflows/ci.yml          ← integración continua (pruebas y build)
 ```
 
+## Demostración rápida (Windows)
+
+1. `INICIAR-PLATAFORMA.bat` — compila y abre la API, la web y el navegador.
+2. `PREPARAR-DEMO.bat` — limpia las reservas y carga datos de ejemplo.
+3. Sigue el guion de [DEMO.md](DEMO.md).
+
 ## Puesta en marcha
 
 1. Ejecuta `setup-bd.sql` en SQL Server (crea `espacioscloud`, `espacioscloud_test` y el login de la app).
