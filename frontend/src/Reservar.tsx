@@ -319,6 +319,7 @@ export function Reservar({
           setPendiente(null);
           onReservaCreada();
           setToast({ tipo: 'ok', texto: 'Tu reserva quedó pendiente de pago. Puedes pagarla desde «Mis reservas» antes de que venza.' });
+          cargar(); // la ocupación pudo cambiar mientras pagaba: grilla con precios al día
         }} ancho={480}>
           <Pago reserva={pendiente.reserva} espacio={disp.espacio.nombre} fechaLarga={fechaLarga} hora={pendiente.hora}
             onPagado={pagado} onCancelar={cancelarPendiente}
