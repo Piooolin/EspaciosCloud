@@ -19,7 +19,7 @@
 - [X] Los criterios de éxito no dependen de la tecnología
 - [X] Todos los escenarios de aceptación están definidos (Dado / Cuando / Entonces)
 - [X] Se identificaron los casos límite
-- [X] El alcance está acotado (fuera: Yape/Plin, correo, reportes)
+- [X] El alcance está acotado (fuera: PagoEfectivo, correo, reportes)
 - [X] Se documentaron dependencias y supuestos (sesión iniciada, horario 08–22)
 
 ## Preparación de la funcionalidad

@@ -2,7 +2,7 @@
 
 **Entrada**: documentos de diseño de `/specs/001-reservar-espacio/`
 **Prerrequisitos**: plan.md, spec.md, research.md, data-model.md, contracts/api-reservas.yaml
-**Estado**: 36/36 tareas completadas · 15 pruebas unitarias y 19 e2e en verde (2026-11-05)
+**Estado**: 40/40 tareas completadas · 15 pruebas unitarias y 29 e2e en verde (2026-11-18)
 
 **Formato**: `[ID] [P?] [Historia] Descripción`
 - **[P]**: se puede ejecutar en paralelo (archivos distintos, sin dependencias)
@@ -80,6 +80,15 @@
 - [X] T034 [P] Actualizar `README.md` y `quickstart.md` con los pasos de ejecución y las tarjetas de prueba
 - [X] T035 Ejecutar `npm test`, `npm run test:e2e` y `npm run build` (backend y frontend) sin errores
 - [X] T036 Recorrer el quickstart en el navegador y capturar las pantallas P01–P04 y E01–E04
+
+## Fase 8: Enmienda 2026-11-18 — medio de pago Yape/Plin (observación del docente)
+
+**Objetivo**: que requisito, flujo, interfaz y API digan lo mismo sobre los medios de pago (spec.md FR-008, research.md D9).
+
+- [X] T037 [P] [HU3] Pruebas e2e: Yape/Plin aprobado, sin saldo y token de otro medio en `backend/test/e2e/pagar.e2e-spec.ts`
+- [X] T038 [HU3] Aceptar `medio = yape` con token `tkn_yape_…` en `GestorReserva.pagar()` y el adaptador *sandbox*
+- [X] T039 [HU3] Pestaña «Yape / Plin» (celular y código de aprobación) en `frontend/src/Pago.tsx`; se retira PagoEfectivo
+- [X] T040 Comprobante PDF con el medio de pago; README y quickstart actualizados; 44 pruebas en verde
 
 ## Dependencias y orden de ejecución
 

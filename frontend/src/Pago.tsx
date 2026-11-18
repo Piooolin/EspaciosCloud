@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Icon } from './icons';
 import { soles } from './Reservar';
-import { ReservaPendiente, ResultadoPago, pagarReserva, ReservaVencida, tokenizarTarjeta } from './api';
+import { ReservaPendiente, ResultadoPago, pagarReserva, ReservaVencida, tokenizarTarjeta, tokenizarYape } from './api';
 
-type Medio = 'tarjeta' | 'yape' | 'efectivo';
-// Clarificación de spec.md: en esta versión solo se habilita tarjeta; los demás medios quedan para otra iteración.
-const MEDIOS: { id: Medio; txt: string; activo: boolean }[] = [
-  { id: 'tarjeta', txt: 'Tarjeta', activo: true }, { id: 'yape', txt: 'Yape / Plin', activo: false },
-  { id: 'efectivo', txt: 'PagoEfectivo', activo: false },
+// FR-007: tarjeta de crédito o débito, o billetera Yape/Plin. Ambos se aprueban en el momento,
+// dentro del plazo de 10 minutos (los pagos diferidos en agente quedan fuera del alcance).
+type Medio = 'tarjeta' | 'yape';
+const MEDIOS: { id: Medio; txt: string }[] = [
+  { id: 'tarjeta', txt: 'Tarjeta de crédito o débito' }, { id: 'yape', txt: 'Yape / Plin' },
 ];
 const mmss = (s: number) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 
@@ -23,6 +23,8 @@ export function Pago({
   const [titular, setTitular] = useState('');
   const [venc, setVenc] = useState('');
   const [cvv, setCvv] = useState('');
+  const [celular, setCelular] = useState('');
+  const [codigo, setCodigo] = useState('');
   const [restante, setRestante] = useState(reserva.segundosRestantes);
   const [error, setError] = useState<string | null>(null);
   const [vencida, setVencida] = useState(reserva.segundosRestantes <= 0);
@@ -38,6 +40,11 @@ export function Pago({
 
   /** Valida el formulario antes de tokenizar: un dato mal escrito no es un «pago rechazado». */
   function validar(): string | null {
+    if (medio === 'yape') {
+      if (!/^9\d{8}$/.test(celular.replace(/\D/g, ''))) return 'El celular debe tener 9 dígitos y empezar con 9.';
+      if (!/^\d{6}$/.test(codigo.trim())) return 'El código de aprobación tiene 6 dígitos; lo generas en tu app Yape o Plin.';
+      return null;
+    }
     const digitos = numero.replace(/\D/g, '');
     if (digitos.length < 13 || digitos.length > 19) return 'El número de tarjeta debe tener entre 13 y 19 dígitos.';
     if (titular.trim().length < 3) return 'Escribe el nombre del titular como figura en la tarjeta.';
@@ -55,8 +62,8 @@ export function Pago({
     if (problema) return;
     setProcesando(true); setError(null);
     try {
-      // RN-07: la tarjeta se tokeniza en el navegador; a la API solo viaja el token
-      const tokenPago = tokenizarTarjeta(numero);
+      // RN-07: los datos de pago se tokenizan en el navegador; a la API solo viaja el token
+      const tokenPago = medio === 'yape' ? tokenizarYape(celular, codigo) : tokenizarTarjeta(numero);
       onPagado(await pagarReserva(reserva.id, medio, tokenPago));
     } catch (e: any) {
       if (e instanceof ReservaVencida) setVencida(true);
@@ -98,24 +105,38 @@ export function Pago({
         <div className="alerta alerta--error" role="alert">
           <Icon.alert width={18} height={18} />
           <div><b>El pago fue rechazado</b>
-            <span>{error} No se realizó ningún cobro y la franja sigue reservada para ti; puedes intentar con otra tarjeta.</span></div>
+            <span>{error} No se realizó ningún cobro y la franja sigue reservada para ti; puedes intentar otra vez o con otro medio de pago.</span></div>
         </div>
       )}
       {errorDatos && (
         <div className="alerta alerta--warn" role="alert">
           <Icon.alert width={18} height={18} />
-          <div><b>Revisa los datos de la tarjeta</b><span>{errorDatos}</span></div>
+          <div><b>{medio === 'yape' ? 'Revisa los datos de Yape/Plin' : 'Revisa los datos de la tarjeta'}</b><span>{errorDatos}</span></div>
         </div>
       )}
 
       <div className="tabs" role="tablist" aria-label="Medio de pago">
         {MEDIOS.map((m) => (
-          <button key={m.id} role="tab" aria-selected={medio === m.id} disabled={!m.activo}
-            title={m.activo ? undefined : 'Disponible en una próxima versión'}
-            className={`tabs__item ${medio === m.id ? 'is-active' : ''}`} onClick={() => setMedio(m.id)}>{m.txt}</button>
+          <button key={m.id} role="tab" aria-selected={medio === m.id}
+            className={`tabs__item ${medio === m.id ? 'is-active' : ''}`}
+            onClick={() => { setMedio(m.id); setErrorDatos(null); }}>{m.txt}</button>
         ))}
       </div>
 
+      {medio === 'yape' ? (
+        <>
+          <div className="pago__form">
+            <div className="field pago__full"><label htmlFor="cel">Celular afiliado a Yape o Plin</label>
+              <div className="control control--bare"><input id="cel" inputMode="numeric" placeholder="9XX XXX XXX"
+                value={celular} onChange={(e) => setCelular(e.target.value)} /></div></div>
+            <div className="field pago__full"><label htmlFor="cod">Código de aprobación</label>
+              <div className="control control--bare"><input id="cod" inputMode="numeric" placeholder="6 dígitos de tu app"
+                value={codigo} onChange={(e) => setCodigo(e.target.value)} /></div></div>
+          </div>
+          <p className="pago__nota"><Icon.lock width={14} height={14} /> Genera el código en tu app Yape o Plin; lo valida la pasarela de pago y la plataforma no lo almacena.</p>
+          <p className="pago__nota pago__nota--sandbox">Modo de prueba: celular 987 654 321 y código 123456 (aprobado) · celular terminado en 0002 (sin saldo)</p>
+        </>
+      ) : (<>
       <div className="pago__form">
         <div className="field pago__full"><label htmlFor="num">Número de tarjeta</label>
           <div className="control control--bare"><input id="num" inputMode="numeric" placeholder="0000 0000 0000 0000"
@@ -130,6 +151,7 @@ export function Pago({
       </div>
       <p className="pago__nota"><Icon.lock width={14} height={14} /> Los datos de la tarjeta se envían directamente a la pasarela de pago; la plataforma no los almacena.</p>
       <p className="pago__nota pago__nota--sandbox">Modo de prueba: 4111 1111 1111 1111 (aprobada) · 4000 0000 0000 0002 (rechazada)</p>
+      </>)}
 
       <div className="confirmar__total"><span>Total a pagar</span><b>S/ {soles(reserva.precio)}</b></div>
       <div className="confirmar__acciones">

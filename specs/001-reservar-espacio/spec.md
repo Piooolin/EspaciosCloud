@@ -56,7 +56,8 @@ nombre mientras pago.
 
 ### Historia de usuario 3 — Pagar la reserva y obtener el comprobante (Prioridad: P1)
 
-Como Cliente quiero pagar con tarjeta dentro del plazo y descargar mi comprobante en PDF.
+Como Cliente quiero pagar con tarjeta de crédito o débito, o con Yape/Plin, dentro del plazo y descargar mi
+comprobante en PDF.
 
 **Por qué esta prioridad**: sin pago no hay ingreso; RF-07 y RF-08 eran los vacíos del prototipo v1.
 
@@ -67,8 +68,9 @@ CONFIRMADA, con su Pago y su Comprobante, y que el PDF se descarga.
 
 1. **Dado** una reserva PENDIENTE dentro del plazo, **cuando** la pasarela aprueba el cobro, **entonces** la reserva
    pasa a CONFIRMADA, se registra el Pago con su número de operación y se emite el Comprobante.
-2. **Dado** una tarjeta rechazada, **cuando** el Cliente paga, **entonces** se informa el motivo (aviso E03), la reserva
-   sigue PENDIENTE y el Cliente puede reintentar (curso 10a).
+2. **Dado** una tarjeta rechazada o una billetera Yape/Plin sin saldo, **cuando** el Cliente paga, **entonces** se
+   informa el motivo (aviso E03), la reserva sigue PENDIENTE y el Cliente puede reintentar con el mismo u otro medio
+   (curso 10a).
 3. **Dado** una reserva CONFIRMADA, **cuando** el Cliente pide el comprobante, **entonces** recibe un PDF con código,
    cancha, fecha, horario, monto y número de operación.
 
@@ -114,7 +116,9 @@ cancela y la franja vuelve a aparecer libre.
   crear la reserva. *(RF-05, RN-03)*
 - **FR-006**: El sistema DEBE impedir dos reservas activas en la misma franja, incluso con solicitudes simultáneas. *(RF-05, RN-04)*
 - **FR-007**: El sistema DEBE registrar la reserva como PENDIENTE con su tarifario y un plazo de 10 minutos. *(RF-06, RN-05)*
-- **FR-008**: El sistema DEBE cobrar mediante una pasarela externa usando un token, sin recibir datos de tarjeta. *(RF-07, RN-07)*
+- **FR-008**: El sistema DEBE cobrar mediante una pasarela externa usando un token, sin recibir datos de tarjeta ni de
+  la billetera. Los medios admitidos son tarjeta de crédito o débito y Yape/Plin (celular y código de aprobación);
+  ambos se aprueban en el momento, dentro del plazo de pago. *(RF-07, RN-07)*
 - **FR-009**: Con pago aprobado, el sistema DEBE confirmar la reserva, registrar el pago y emitir un comprobante PDF. *(RF-08, RN-06)*
 - **FR-010**: Con pago rechazado, el sistema DEBE informar el motivo y mantener la reserva PENDIENTE. *(curso 10a)*
 - **FR-011**: El sistema DEBE cancelar y liberar la franja cuando el Cliente desiste o vence el plazo. *(RF-09, RN-05)*
@@ -141,8 +145,10 @@ cancela y la franja vuelve a aparecer libre.
 
 ### Sesión 2026-11-05
 
-- P: ¿Qué medios de pago se incluyen en esta versión? → R: Tarjeta (vía pasarela con token). Yape/Plin quedan para
-  una iteración posterior; la interfaz los muestra deshabilitados.
+- P: ¿Qué medios de pago se incluyen en esta versión? → R: Tarjeta de crédito o débito y Yape/Plin, ambos por la
+  pasarela con token. PagoEfectivo queda fuera: se paga después en un agente y no cabe en el plazo de 10 minutos.
+  *(Enmienda 2026-11-18: el docente observó que la interfaz mostraba Yape/Plin y el flujo solo aceptaba tarjeta; se
+  alinearon requisito, flujo, interfaz y API.)*
 - P: ¿Con qué tolerancia se compara la tarifa mostrada con la recalculada? → R: Igualdad al céntimo (S/ 0.01).
 - P: ¿La ocupación cuenta las reservas pendientes? → R: Sí; una franja pendiente está bloqueada y cuenta como ocupada.
 - P: ¿Cada cuánto corre el temporizador de vencimiento? → R: Cada 60 segundos (diseño ICONIX: `intervaloSeg = 60`).

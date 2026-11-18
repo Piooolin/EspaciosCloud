@@ -31,6 +31,8 @@ Cuenta de prueba: botón **Cliente demo** en la pantalla de inicio (cuenta sembr
 | HU2-3 | Abrir dos navegadores y confirmar la misma franja | El segundo ve "Esa franja ya fue reservada" (E01) |
 | HU3-1 | Pagar con 4111 1111 1111 1111 | Comprobante con número de operación; PDF descargable |
 | HU3-2 | Pagar con 4000 0000 0000 0002 | Aviso "Fondos insuficientes" (E03) y reintento |
+| HU3-4 | Pestaña "Yape / Plin": celular 987 654 321 y código 123456 | Comprobante con "Yape/Plin •••• 4321" |
+| HU3-5 | Yape/Plin con un celular terminado en 0002 | Aviso "Saldo insuficiente en Yape/Plin" (E03) y reintento |
 | HU4-1 | "Cancelar reserva" en la pantalla de pago | La franja vuelve a estar libre |
 | HU4-2 | Esperar 10 min sin pagar | Aviso "Se agotó el tiempo" (E04); franja libre |
 

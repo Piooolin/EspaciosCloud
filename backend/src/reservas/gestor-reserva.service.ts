@@ -8,7 +8,9 @@ import { RELOJ, Reloj, fechaISO, inicioFranja } from '../comun/reloj';
 import { EspaciosService } from '../espacios/espacios.service';
 import { Espacio } from '../espacios/espacio.entity';
 import { FRANJAS_POR_DIA, HORA_APERTURA, HORA_CIERRE, MotorPrecios } from '../precios/motor-precios.service';
-import { IPasarelaPago, PASARELA_PAGO, ultimos4DelToken } from '../pagos/pasarela-pago';
+import {
+  IPasarelaPago, MEDIOS_PAGO, MedioPago, PASARELA_PAGO, detalleMedio, tokenCorrespondeA, ultimos4DelToken,
+} from '../pagos/pasarela-pago';
 import { ESTADOS_ACTIVOS, Reserva } from './entidades/reserva.entity';
 import { Pago } from './entidades/pago.entity';
 import { Comprobante } from './entidades/comprobante.entity';
@@ -169,9 +171,15 @@ export class GestorReserva {
 
   // ------------------------------------------------------------------ Secuencia 3 (pasos 9–12)
   async pagar(usuarioId: number, id: number, entrada: PagarDto) {
-    // Clarificación de spec.md: en la versión 1.0 solo se acepta tarjeta.
-    if ((entrada.medio ?? 'tarjeta') !== 'tarjeta') throw new DatosInvalidos('Por ahora solo se acepta pago con tarjeta.');
-    const dto = { ...entrada, medio: 'tarjeta' };
+    // FR-007: se paga con tarjeta (crédito o débito) o con Yape/Plin; el token debe ser del medio elegido.
+    const medio = (entrada.medio ?? 'tarjeta') as MedioPago;
+    if (!MEDIOS_PAGO.includes(medio)) {
+      throw new DatosInvalidos('Medio de pago no admitido. Paga con tarjeta o con Yape/Plin.');
+    }
+    if (!tokenCorrespondeA(medio, entrada.tokenPago)) {
+      throw new PagoRechazado('Los datos de pago no corresponden al medio elegido. Vuelve a ingresarlos.');
+    }
+    const dto = { ...entrada, medio };
     const reserva = await this.obtenerPropia(usuarioId, id);
     if (reserva.estado !== 'pendiente') {
       throw new TransicionInvalida(`La reserva ${reserva.codigo} ya está ${reserva.estado}.`);
@@ -218,7 +226,7 @@ export class GestorReserva {
           estado: r.estado,
           nroOperacion: resultado.nroOperacion,
           medio: dto.medio || 'tarjeta',
-          detalle: `Tarjeta •••• ${ultimos4}`,
+          detalle: detalleMedio(dto.medio, ultimos4),
           comprobante: { numero: comprobante.numero, fechaEmision: comprobante.fechaEmision },
         };
       });
