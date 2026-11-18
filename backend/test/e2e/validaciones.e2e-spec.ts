@@ -29,10 +29,10 @@ describe('Validaciones y casos límite de la API', () => {
     expect(r.body.message).toMatch(/no existe/);
   });
 
-  it('solo se acepta pago con tarjeta en la versión 1.0', async () => {
+  it('solo se aceptan tarjeta y Yape/Plin como medios de pago (FR-007)', async () => {
     const res = await ctx.http().post('/api/reservas').set(auth()).send({ espacioId: 2, fecha, hora: 12 }).expect(201);
     const r = await ctx.http().post(`/api/reservas/${res.body.id}/pagar`).set(auth())
-      .send({ medio: 'yape', tokenPago: tarjeta.aprobada }).expect(400);
+      .send({ medio: 'pagoefectivo', tokenPago: tarjeta.aprobada }).expect(400);
     expect(r.body.codigo).toBe('DATOS_INVALIDOS');
   });
 

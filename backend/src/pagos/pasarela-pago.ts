@@ -16,8 +16,24 @@ export interface IPasarelaPago {
   anular(nroOperacion: string): Promise<void>;
 }
 
-/** Últimos 4 dígitos que el token expone para mostrarlos en el comprobante. */
+/** Medios de pago admitidos (FR-007): tarjeta de crédito o débito, y billetera Yape/Plin. */
+export const MEDIOS_PAGO = ['tarjeta', 'yape'] as const;
+export type MedioPago = (typeof MEDIOS_PAGO)[number];
+
+/** Prefijo del token que genera la pasarela en el navegador para cada medio. */
+const PREFIJO: Record<MedioPago, RegExp> = { tarjeta: /^tkn_(?:test|live)_/, yape: /^tkn_yape_/ };
+
+export function tokenCorrespondeA(medio: MedioPago, tokenPago: string): boolean {
+  return PREFIJO[medio].test(tokenPago || '');
+}
+
+/** Últimos 4 dígitos que el token expone (de la tarjeta o del celular) para mostrarlos en el comprobante. */
 export function ultimos4DelToken(tokenPago: string): string {
-  const m = /^tkn_(?:test|live)_(\d{4})_/.exec(tokenPago || '');
+  const m = /^tkn_(?:test|live|yape)_(\d{4})_/.exec(tokenPago || '');
   return m ? m[1] : '0000';
+}
+
+/** Texto del medio de pago para el comprobante: «Tarjeta •••• 1111» o «Yape/Plin •••• 5678». */
+export function detalleMedio(medio: string, ultimos4: string): string {
+  return `${medio === 'yape' ? 'Yape/Plin' : 'Tarjeta'} •••• ${ultimos4}`;
 }

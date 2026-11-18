@@ -57,6 +57,11 @@ export const tarjeta = {
   rechazada: 'tkn_test_0002_e2e02',
   sinRespuesta: 'tkn_test_0119_e2e03',
 };
+/** Tokens de Yape/Plin en sandbox: los 4 dígitos son el final del celular (0002 = saldo insuficiente). */
+export const yape = {
+  aprobado: 'tkn_yape_5678_e2e04',
+  rechazado: 'tkn_yape_0002_e2e05',
+};
 
 /** Precio que la grilla muestra para una franja. */
 export async function precioEnGrilla(ctx: Contexto, espacioId: number, fecha: string, hora: number) {

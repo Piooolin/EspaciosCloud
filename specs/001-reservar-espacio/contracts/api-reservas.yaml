@@ -59,8 +59,8 @@ components:
       type: object
       required: [tokenPago]
       properties:
-        medio: { type: string, enum: [tarjeta], default: tarjeta }
-        tokenPago: { type: string, example: tkn_test_1111_x8f2 }
+        medio: { type: string, enum: [tarjeta, yape], default: tarjeta, description: "yape = Yape o Plin" }
+        tokenPago: { type: string, example: tkn_test_1111_x8f2, description: "tkn_test_… (tarjeta) o tkn_yape_… (Yape/Plin)" }
     ResultadoPago:
       type: object
       properties:

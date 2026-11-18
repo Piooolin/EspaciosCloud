@@ -33,6 +33,17 @@
 - **Razón**: cumple PCI DSS (principio IV) y permite probar los cursos 10 y 10a sin terceros.
 - **Alternativas**: enviar el número de tarjeta a la API (prohibido por la constitución).
 
+## D9. Pago con Yape/Plin (enmienda 2026-11-18)
+
+- **Decisión**: el Cliente ingresa su celular y el código de aprobación de 6 dígitos que genera en su app; el
+  tokenizador *sandbox* devuelve `tkn_yape_<últimos4 del celular>_<aleatorio>`. La API acepta `medio = yape` solo
+  con un token `tkn_yape_…` (y `tarjeta` solo con `tkn_test_…`). En el *sandbox*, un celular terminado en 0002
+  se rechaza por saldo insuficiente y uno terminado en 0119 simula la pasarela sin respuesta.
+- **Razón**: la interfaz mostraba Yape/Plin pero el flujo solo aceptaba tarjeta (observación del docente). Yape/Plin
+  se aprueba en el momento, igual que la tarjeta, así que cabe en el plazo de 10 minutos.
+- **Alternativas**: PagoEfectivo (código CIP pagado después en un agente): descartado porque no cabe en el plazo de
+  pago de 10 minutos; ocultar Yape/Plin de la interfaz (descartado: muchos clientes no tienen tarjeta de crédito).
+
 ## D4. Temporizador de vencimiento
 
 - **Decisión**: `@nestjs/schedule` con `@Interval(60000)` en `TemporizadorExpiracion`, que llama a

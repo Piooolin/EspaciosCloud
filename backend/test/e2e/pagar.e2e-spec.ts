@@ -1,5 +1,5 @@
 // T024 · HU3 — Pagar la reserva y obtener el comprobante (CU-01.2).
-import { Contexto, crearApp, fechaFutura, nuevoCliente, tarjeta } from './app-prueba';
+import { Contexto, crearApp, fechaFutura, nuevoCliente, tarjeta, yape } from './app-prueba';
 
 describe('HU3 · Pagar la reserva y obtener el comprobante (CU-01 pasos 9–12)', () => {
   let ctx: Contexto;
@@ -68,6 +68,35 @@ describe('HU3 · Pagar la reserva y obtener el comprobante (CU-01 pasos 9–12)'
     const r = await ctx.http().post(`/api/reservas/${reserva.id}/pagar`).set(auth())
       .send({ tokenPago: tarjeta.aprobada }).expect(409);
     expect(r.body.codigo).toBe('TRANSICION_INVALIDA');
+  });
+
+  it('HU3-4: con Yape/Plin aprobado la reserva queda CONFIRMADA y el comprobante indica el medio (FR-007)', async () => {
+    const reserva = await reservar(9, 1, fechaFutura(4));
+    const r = await ctx.http().post(`/api/reservas/${reserva.id}/pagar`).set(auth())
+      .send({ medio: 'yape', tokenPago: yape.aprobado }).expect(200);
+    expect(r.body.estado).toBe('confirmada');
+    expect(r.body.medio).toBe('yape');
+    expect(r.body.detalle).toBe('Yape/Plin •••• 5678');
+  });
+
+  it('HU3-5: con Yape/Plin sin saldo responde 402, la reserva sigue PENDIENTE y se puede pagar con tarjeta (curso 10a)', async () => {
+    const reserva = await reservar(11, 1, fechaFutura(4));
+    const r = await ctx.http().post(`/api/reservas/${reserva.id}/pagar`).set(auth())
+      .send({ medio: 'yape', tokenPago: yape.rechazado }).expect(402);
+    expect(r.body.message).toMatch(/Saldo insuficiente en Yape\/Plin/);
+    await ctx.http().post(`/api/reservas/${reserva.id}/pagar`).set(auth())
+      .send({ medio: 'tarjeta', tokenPago: tarjeta.aprobada }).expect(200);
+  });
+
+  it('un token de un medio no se acepta con otro medio (402) y un medio no admitido responde 400', async () => {
+    const reserva = await reservar(12, 1, fechaFutura(4));
+    await ctx.http().post(`/api/reservas/${reserva.id}/pagar`).set(auth())
+      .send({ medio: 'yape', tokenPago: tarjeta.aprobada }).expect(402);
+    await ctx.http().post(`/api/reservas/${reserva.id}/pagar`).set(auth())
+      .send({ medio: 'tarjeta', tokenPago: yape.aprobado }).expect(402);
+    const r = await ctx.http().post(`/api/reservas/${reserva.id}/pagar`).set(auth())
+      .send({ medio: 'efectivo', tokenPago: tarjeta.aprobada }).expect(400);
+    expect(r.body.codigo).toBe('DATOS_INVALIDOS');
   });
 
   it('FR-012: otro usuario no puede pagar ni descargar una reserva ajena', async () => {

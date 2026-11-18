@@ -44,11 +44,14 @@ Botón **Cliente demo** en la pantalla de inicio para entrar con la cuenta sembr
 ```bash
 cd backend
 npm test           # 15 pruebas unitarias (motor de precios y máquina de estados de Reserva)
-npm run test:e2e   # 19 pruebas e2e contra SQL Server (escenarios HU1–HU4 de spec.md, incluye concurrencia)
+npm run test:e2e   # 29 pruebas e2e contra SQL Server (escenarios HU1–HU4 de spec.md, concurrencia y validaciones)
 ```
 
-Tarjetas de prueba de la pasarela *sandbox*: `4111 1111 1111 1111` (aprobada), `4000 0000 0000 0002`
-(rechazada), `4000 0000 0000 0119` (sin respuesta).
+Medios de pago de la pasarela *sandbox*:
+- Tarjeta de crédito o débito: `4111 1111 1111 1111` (aprobada), `4000 0000 0000 0002` (rechazada),
+  `4000 0000 0000 0119` (sin respuesta).
+- Yape/Plin: celular `987 654 321` y código `123456` (aprobado); un celular terminado en `0002` se rechaza por saldo
+  insuficiente.
 
 ## API (contrato completo en `specs/001-reservar-espacio/contracts/api-reservas.yaml`)
 

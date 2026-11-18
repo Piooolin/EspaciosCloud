@@ -141,6 +141,16 @@ export function tokenizarTarjeta(numero: string): string {
   return `tkn_test_${digitos.slice(-4)}_${Math.random().toString(36).slice(2, 10)}`;
 }
 
+/**
+ * Tokenizador de Yape/Plin en modo sandbox (research.md D9). En producción la pasarela recibe el celular y el
+ * código de aprobación que el Cliente genera en su app y devuelve un token; la API solo recibe ese token.
+ */
+export function tokenizarYape(celular: string, codigo: string): string {
+  const digitos = celular.replace(/\D/g, '');
+  if (!/^9\d{8}$/.test(digitos) || !/^\d{6}$/.test(codigo.trim())) throw new PagoRechazado('Revisa el celular y el código.');
+  return `tkn_yape_${digitos.slice(-4)}_${Math.random().toString(36).slice(2, 10)}`;
+}
+
 export interface ResultadoPago {
   id: number;
   codigo: string;

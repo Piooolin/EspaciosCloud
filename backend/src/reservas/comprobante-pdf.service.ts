@@ -5,6 +5,7 @@ import type { Reserva } from './entidades/reserva.entity';
 import type { Comprobante } from './entidades/comprobante.entity';
 import type { Pago } from './entidades/pago.entity';
 import type { Espacio } from '../espacios/espacio.entity';
+import { detalleMedio } from '../pagos/pasarela-pago';
 
 const soles = (n: number) => `S/ ${Number(n).toFixed(2)}`;
 const hh = (h: number) => `${String(h).padStart(2, '0')}:00`;
@@ -40,7 +41,7 @@ export class ComprobantePdfService {
       fila('Espacio:', `${d.espacio.nombre} (${d.espacio.tipo})`);
       fila('Fecha:', d.reserva.fecha);
       fila('Horario:', `${hh(d.reserva.hora)} – ${hh(d.reserva.hora + 1)}`);
-      fila('Medio de pago:', `Tarjeta •••• ${d.pago?.ultimos4 ?? '----'}`);
+      fila('Medio de pago:', detalleMedio(d.pago?.medio ?? 'tarjeta', d.pago?.ultimos4 ?? '----'));
       fila('N.° de operación:', d.comprobante.nroOperacion);
       fila('Emitido:', new Date(d.comprobante.fechaEmision).toLocaleString('es-PE'));
 
@@ -59,7 +60,7 @@ export class ComprobantePdfService {
       doc.rect(40, y, doc.page.width - 80, 40).fill('#EEF3FB');
       doc.fillColor(azul).font('Helvetica-Bold').fontSize(13).text(`Total pagado: ${soles(d.comprobante.montoTotal)}`, 52, y + 13);
       doc.fillColor('#6B7280').font('Helvetica').fontSize(8)
-        .text('Pago procesado por la pasarela de pago. La plataforma no almacena datos de tarjeta.', 40, y + 55);
+        .text('Pago procesado por la pasarela de pago. La plataforma no almacena datos de tarjeta ni de la billetera.', 40, y + 55);
       doc.end();
     });
   }
