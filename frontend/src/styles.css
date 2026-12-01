@@ -1021,3 +1021,12 @@ body {
 .alerta .toast__x { margin-left: auto; }
 
 .btn--sm { height: 34px; padding: 0 14px; font-size: 13px; width: auto; }
+
+/* T047 · Aviso de demo pública (HU6) */
+.aviso-demo {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 10px;
+  padding: 7px 16px;
+  background: var(--pico-bg); color: var(--pico);
+  border-bottom: 1px solid var(--pico-line);
+  font-size: 13px; line-height: 1.4; text-align: center;
+}

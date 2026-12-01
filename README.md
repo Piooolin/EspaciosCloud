@@ -1,32 +1,92 @@
 # EspaciosCloud — Reserva de espacios con tarifa dinámica
 
-Plataforma web para reservar canchas, salas de ensayo y espacios de coworking con **precios dinámicos**
-(*Yield Management*). Trabajo final de **Análisis y Diseño de Sistemas II** (USIL, 2026-02).
+<!-- ENLACES -->
 
-- **Inicio y Elaboración**: documentados con **AUP**; el caso de uso CU-01 se diseñó con **ICONIX**.
-- **Construcción y Transición**: ejecutadas con **Spec-Driven Development (SDD)** usando la estructura de
-  [GitHub Spec Kit](https://github.com/github/spec-kit) y el agente **Claude Code** (extensión de VS Code).
+Plataforma web para reservar canchas sintéticas, salas de ensayo y espacios de coworking con **precios dinámicos**
+(*Yield Management*): la tarifa de cada hora cambia según la antelación, la ocupación del día y si es hora pico o
+valle, y el cliente ve siempre el desglose del cálculo antes de pagar.
 
-## Estructura
+> **English summary** — EspaciosCloud is a booking platform for sports courts and shared spaces with **dynamic
+> pricing**. Built with **NestJS 11 + TypeORM + SQL Server** and **React 18 + Vite**, deployed on **Azure** (App
+> Service, Static Web Apps, Azure SQL). It guarantees no double bookings under concurrency (filtered unique index +
+> `SERIALIZABLE` transactions: 20 simultaneous requests → exactly 1 booking), includes a sandbox payment gateway,
+> PDF receipts and a 10-minute payment hold. The project was analysed with **AUP/ICONIX** and implemented with
+> **Spec-Driven Development** (GitHub Spec Kit + Claude Code). 45 automated tests run on every push (GitHub Actions).
+
+![Grilla de disponibilidad con tarifa dinámica](docs/evidencias/capturas/02_P01_disponibilidad.png)
+
+## Pruébalo
+
+Es una **demo de portafolio**: los pagos son simulados y nunca se cobra nada.
+
+1. Abre la demo y pulsa **Cliente demo** (o crea tu propia cuenta).
+2. Elige una cancha y una fecha, y pulsa **Reservar** en cualquier hora.
+3. Paga con la tarjeta de prueba **4111 1111 1111 1111** (titular cualquiera, vencimiento futuro, CVV `123`).
+4. Descarga el comprobante en PDF.
+
+| Dato de prueba | Resultado |
+|---|---|
+| Tarjeta `4111 1111 1111 1111` | Pago aprobado |
+| Tarjeta `4000 0000 0000 0002` | Rechazado por fondos insuficientes |
+| Tarjeta `4000 0000 0000 0119` | La pasarela no responde |
+| Yape/Plin: celular `987 654 321`, código `123456` | Pago aprobado |
+| Yape/Plin: celular `987 650 002`, código `123456` | Rechazado por saldo insuficiente |
+
+El botón **Admin demo** abre la consola de administración (panel de reservas y análisis de tarifas).
+
+## Qué resuelve
+
+| Problema | Cómo lo resuelve |
+|---|---|
+| Una hora vacía es ingreso perdido (bien perecedero) | Precio más bajo en horas valle y con poca ocupación; más alto en hora pico |
+| Dos clientes reservan la misma hora | Índice único filtrado + transacción `SERIALIZABLE`: 20 solicitudes simultáneas → 1 reserva |
+| El cliente desconfía de un precio que cambia | Desglose visible del cálculo; si la tarifa cambia antes de pagar, se avisa y se pide confirmar |
+| Reservas que nunca se pagan | La reserva queda pendiente 10 minutos y luego se libera sola |
+
+Regla de precio (RN-02): `factor = 1 − antelación (hasta 0.20) + ocupación (hasta 0.50) ± tipo de hora
+(pico +0.25, valle −0.15)`, acotado entre **0.70** y **1.80**.
+
+## Arquitectura
+
+```text
+Navegador ──HTTPS──► Azure Static Web Apps        React 18 + Vite + TypeScript
+              │
+              └─────► Azure App Service (Linux)    API NestJS 11 + TypeORM
+                              │  TLS
+                              ▼
+                      Azure SQL Database           SQL Server
+```
+
+| Capa | Tecnología |
+|---|---|
+| Frontend | React 18, Vite, TypeScript, CSS propio (modo claro/oscuro, adaptable desde 360 px) |
+| API | NestJS 11, TypeORM, JWT, bcrypt, PDFKit, límite de peticiones por IP |
+| Base de datos | SQL Server 2022 (local) / Azure SQL Database (nube) |
+| Pruebas | Jest + Supertest: 15 unitarias y 30 e2e contra SQL Server |
+| CI | GitHub Actions: build y pruebas en cada push |
+
+## Metodología
+
+- **Inicio y Elaboración** con **AUP**; el caso de uso CU-01 «Reservar espacio» se diseñó con **ICONIX**
+  (robustez, secuencias, clases y máquina de estados).
+- **Construcción y Transición** con **Spec-Driven Development**, usando la estructura de
+  [GitHub Spec Kit](https://github.com/github/spec-kit) y el agente **Claude Code**: primero la especificación,
+  luego el plan técnico, las tareas y, al final, el código y sus pruebas.
 
 ```text
 AGENTS.md                         ← instrucciones para agentes de código (CLAUDE.md lo importa)
 .specify/memory/constitution.md   ← principios no negociables del proyecto
-.specify/templates/               ← plantillas de spec, plan y tasks
 .claude/commands/speckit.*.md     ← comandos /speckit.* para Claude Code
-specs/001-reservar-espacio/       ← spec.md · plan.md · research.md · data-model.md · contracts/ · quickstart.md · tasks.md
-backend/                          ← API NestJS 11 + TypeORM + SQL Server
-frontend/                         ← React 18 + Vite
-.github/workflows/ci.yml          ← integración continua (pruebas y build)
+specs/001-reservar-espacio/       ← CU-01: spec · plan · research · data-model · contrato API · tareas (40/40)
+specs/002-despliegue-azure/       ← despliegue público: seguridad, configuración de nube y publicación
+backend/                          ← API NestJS
+frontend/                         ← web React
+docs/evidencias/                  ← capturas de pantalla, artefactos SDD y resultado de las pruebas
 ```
 
-## Demostración rápida (Windows)
+## Ejecutar en local
 
-1. `INICIAR-PLATAFORMA.bat` — compila y abre la API, la web y el navegador.
-2. `PREPARAR-DEMO.bat` — limpia las reservas y carga datos de ejemplo.
-3. Sigue el guion de [DEMO.md](DEMO.md).
-
-## Puesta en marcha
+Requisitos: Node 22 y SQL Server 2022 con autenticación mixta.
 
 1. Ejecuta `setup-bd.sql` en SQL Server (crea `espacioscloud`, `espacioscloud_test` y el login de la app).
 2. Copia `backend/.env.example` a `backend/.env` y completa `DB_PASSWORD` y `JWT_SECRET`.
@@ -37,29 +97,37 @@ cd backend && npm install && npm run start:dev     # API en http://localhost:300
 cd frontend && npm install && npm run dev          # Web en http://localhost:5173
 ```
 
-Botón **Cliente demo** en la pantalla de inicio para entrar con la cuenta sembrada.
+En Windows también puedes usar `INICIAR-PLATAFORMA.bat` y seguir el guion de [DEMO.md](DEMO.md).
 
 ## Pruebas
 
 ```bash
 cd backend
-npm test           # 15 pruebas unitarias (motor de precios y máquina de estados de Reserva)
-npm run test:e2e   # 29 pruebas e2e contra SQL Server (escenarios HU1–HU4 de spec.md, concurrencia y validaciones)
+npm test           # 15 pruebas unitarias (motor de precios y máquina de estados de la reserva)
+npm run test:e2e   # 30 pruebas e2e contra SQL Server (escenarios de spec.md, concurrencia y validaciones)
 ```
 
-Medios de pago de la pasarela *sandbox*:
-- Tarjeta de crédito o débito: `4111 1111 1111 1111` (aprobada), `4000 0000 0000 0002` (rechazada),
-  `4000 0000 0000 0119` (sin respuesta).
-- Yape/Plin: celular `987 654 321` y código `123456` (aprobado); un celular terminado en `0002` se rechaza por saldo
-  insuficiente.
+## API
 
-## API (contrato completo en `specs/001-reservar-espacio/contracts/api-reservas.yaml`)
+Contrato completo en [`specs/001-reservar-espacio/contracts/api-reservas.yaml`](specs/001-reservar-espacio/contracts/api-reservas.yaml).
 
-| Método | Ruta | Paso de CU-01 |
+| Método | Ruta | Qué hace |
 |---|---|---|
-| GET | `/api/espacios/:id/disponibilidad?fecha=` | 1–3 · grilla con tarifa dinámica y desglose |
-| POST | `/api/reservas` 🔒 | 6–8 · reserva PENDIENTE (10 min); 409 `TARIFA_ACTUALIZADA` / `FRANJA_TOMADA` |
-| POST | `/api/reservas/:id/pagar` 🔒 | 9–11 · pago con token; 402 rechazo, 410 vencida |
-| GET | `/api/reservas/:id/comprobante` 🔒 | 12 · comprobante PDF |
-| PATCH | `/api/reservas/:id/cancelar` 🔒 | 9a · el Cliente desiste |
-| GET | `/api/reservas/mias` 🔒 | estados de las reservas del usuario |
+| GET | `/api/espacios/:id/disponibilidad?fecha=` | Grilla del día con tarifa dinámica y desglose |
+| POST | `/api/reservas` 🔒 | Reserva pendiente por 10 min; 409 `TARIFA_ACTUALIZADA` / `FRANJA_TOMADA` |
+| POST | `/api/reservas/:id/pagar` 🔒 | Pago con token; 402 rechazado, 410 vencida |
+| GET | `/api/reservas/:id/comprobante` 🔒 | Comprobante PDF |
+| PATCH | `/api/reservas/:id/cancelar` 🔒 | El cliente desiste y la hora queda libre |
+| GET | `/api/reservas/mias` 🔒 | Reservas del usuario y su estado |
+
+## Seguridad de la demo
+
+- La tarjeta se convierte en un *token* en el navegador: la API solo recibe y guarda los últimos 4 dígitos.
+- El formulario de pago solo acepta los datos de prueba de la tabla de arriba.
+- Contraseñas con bcrypt, sesiones con JWT, secretos solo en la configuración de Azure.
+- El registro público siempre crea clientes; límite de 10 intentos por minuto en registro e inicio de sesión.
+
+## Autor
+
+Proyecto académico del curso **Análisis y Diseño de Sistemas II** — Universidad San Ignacio de Loyola (USIL),
+Ingeniería de Sistemas de Información, 2026-02.

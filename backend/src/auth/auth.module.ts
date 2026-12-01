@@ -11,10 +11,14 @@ import { JwtGuard } from './jwt.guard';
   imports: [
     TypeOrmModule.forFeature([Usuario]),
     // Firma de tokens JWT; el secreto se lee del .env (JWT_SECRET).
+    // T043 · En producción es obligatorio: un secreto conocido permitiría fabricar tokens.
     JwtModule.registerAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
-        secret: config.get<string>('JWT_SECRET', 'yield-dev-secret'),
+        secret:
+          config.get<string>('NODE_ENV') === 'production'
+            ? config.getOrThrow<string>('JWT_SECRET')
+            : config.get<string>('JWT_SECRET', 'yield-dev-secret'),
         signOptions: { expiresIn: '8h' },
       }),
     }),

@@ -59,7 +59,7 @@ export class AuthService implements OnModuleInit {
         nombre,
         email,
         passwordHash,
-        rol: dto.rol === 'admin' ? 'admin' : 'cliente',
+        rol: 'cliente', // FR-013 (T041): el registro público nunca crea administradores
       }),
     );
     return this.respuestaAuth(usuario);

@@ -229,10 +229,10 @@ export interface RespuestaAuth {
   usuario: UsuarioApi;
 }
 
-export async function registro(nombre: string, email: string, password: string, rol: Rol = 'cliente'): Promise<RespuestaAuth> {
+export async function registro(nombre: string, email: string, password: string): Promise<RespuestaAuth> {
   return json(await fetch(`${BASE}/auth/registro`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ nombre, email, password, rol }),
+    body: JSON.stringify({ nombre, email, password }),
   }), 'No se pudo crear la cuenta');
 }
 

@@ -9,6 +9,10 @@ type Medio = 'tarjeta' | 'yape';
 const MEDIOS: { id: Medio; txt: string }[] = [
   { id: 'tarjeta', txt: 'Tarjeta de crédito o débito' }, { id: 'yape', txt: 'Yape / Plin' },
 ];
+// T048 · FR-015: la demo pública solo acepta los datos del modo sandbox, para que nadie escriba una tarjeta real.
+const TARJETAS_PRUEBA = ['4111111111111111', '4000000000000002', '4000000000000119'];
+const CELULARES_PRUEBA = ['987654321', '987650002', '987650119'];
+const CODIGO_PRUEBA = '123456';
 const mmss = (s: number) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 
 // PantallaPago (P03): pasos 8–10 de CU-01 (incluye CU-01.2 Pagar reserva) · avisos E03 y E04
@@ -43,10 +47,14 @@ export function Pago({
     if (medio === 'yape') {
       if (!/^9\d{8}$/.test(celular.replace(/\D/g, ''))) return 'El celular debe tener 9 dígitos y empezar con 9.';
       if (!/^\d{6}$/.test(codigo.trim())) return 'El código de aprobación tiene 6 dígitos; lo generas en tu app Yape o Plin.';
+      if (!CELULARES_PRUEBA.includes(celular.replace(/\D/g, '')) || codigo.trim() !== CODIGO_PRUEBA) {
+        return 'Esta es una demo: usa el celular de prueba 987 654 321 y el código 123456.';
+      }
       return null;
     }
     const digitos = numero.replace(/\D/g, '');
     if (digitos.length < 13 || digitos.length > 19) return 'El número de tarjeta debe tener entre 13 y 19 dígitos.';
+    if (!TARJETAS_PRUEBA.includes(digitos)) return 'Esta es una demo: usa la tarjeta de prueba 4111 1111 1111 1111.';
     if (titular.trim().length < 3) return 'Escribe el nombre del titular como figura en la tarjeta.';
     const m = /^(0[1-9]|1[0-2])\/?(\d{2})$/.exec(venc.trim());
     if (!m) return 'El vencimiento debe tener el formato MM/AA.';
@@ -134,7 +142,7 @@ export function Pago({
                 value={codigo} onChange={(e) => setCodigo(e.target.value)} /></div></div>
           </div>
           <p className="pago__nota"><Icon.lock width={14} height={14} /> Genera el código en tu app Yape o Plin; lo valida la pasarela de pago y la plataforma no lo almacena.</p>
-          <p className="pago__nota pago__nota--sandbox">Modo de prueba: celular 987 654 321 y código 123456 (aprobado) · celular terminado en 0002 (sin saldo)</p>
+          <p className="pago__nota pago__nota--sandbox">Modo de prueba: celular 987 654 321 y código 123456 (aprobado) · celular 987 650 002 (sin saldo)</p>
         </>
       ) : (<>
       <div className="pago__form">
