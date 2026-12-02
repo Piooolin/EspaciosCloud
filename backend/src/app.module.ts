@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
-import { TypeOrmModule } from '@nestjs/typeorm';
+import { TypeOrmModule, TypeOrmModuleOptions } from '@nestjs/typeorm';
+import { MOTOR_BD } from './comun/base-datos';
 import { ScheduleModule } from '@nestjs/schedule';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
@@ -13,26 +14,33 @@ import { ReservasModule } from './reservas/reservas.module';
     ConfigModule.forRoot({ isGlobal: true }),
     ScheduleModule.forRoot(), // T013 · necesario para TemporizadorExpiracion
 
-    // Conexión a SQL Server. En desarrollo las tablas se crean/actualizan solas (synchronize).
+    // Conexión a SQL Server (local) o PostgreSQL (demo pública), según DB_TYPE (specs/003-demo-postgresql).
+    // Las tablas se crean/actualizan solas (synchronize).
     TypeOrmModule.forRootAsync({
       inject: [ConfigService],
-      useFactory: (config: ConfigService) => {
-        const instancia = config.get<string>('DB_INSTANCE');
-        // T046 · Azure SQL exige conexión cifrada (DB_ENCRYPT=true); en local se acepta el certificado propio.
+      useFactory: (config: ConfigService): TypeOrmModuleOptions => {
+        // T046 · En la nube la conexión va cifrada (DB_ENCRYPT=true); en local se acepta el certificado propio.
         const cifrar = config.get<string>('DB_ENCRYPT') === 'true';
-        const opciones: Record<string, unknown> = { encrypt: cifrar, trustServerCertificate: !cifrar };
-        if (instancia) opciones.instanceName = instancia;
-        return {
-          type: 'mssql',
+        const comunes = {
           host: config.get<string>('DB_HOST', 'localhost'),
-          port: instancia ? undefined : Number(config.get<string>('DB_PORT', '1433')),
-          username: config.get<string>('DB_USER', 'sa'),
+          username: config.get<string>('DB_USER', MOTOR_BD === 'postgres' ? 'postgres' : 'sa'),
           password: config.get<string>('DB_PASSWORD', ''),
           database: config.get<string>('DB_NAME', 'espacioscloud'),
-          options: opciones,
           autoLoadEntities: true,
           synchronize: true,
           dropSchema: config.get<string>('DB_DROP_SCHEMA') === 'true', // solo en pruebas e2e
+        };
+        if (MOTOR_BD === 'postgres') {
+          return { ...comunes, type: 'postgres', port: Number(config.get<string>('DB_PORT', '5432')), ssl: cifrar };
+        }
+        const instancia = config.get<string>('DB_INSTANCE');
+        const opciones: Record<string, unknown> = { encrypt: cifrar, trustServerCertificate: !cifrar };
+        if (instancia) opciones.instanceName = instancia;
+        return {
+          ...comunes,
+          type: 'mssql',
+          port: instancia ? undefined : Number(config.get<string>('DB_PORT', '1433')),
+          options: opciones,
         };
       },
     }),

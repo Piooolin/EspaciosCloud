@@ -1,6 +1,7 @@
 // T009 · Comprobante: lo emite la Reserva al confirmarse (hallazgo de la revisión crítica ICONIX).
 import { Column, Entity, Index, PrimaryGeneratedColumn } from 'typeorm';
 import { numerico } from '../../comun/reloj';
+import { FECHA_HORA } from '../../comun/base-datos';
 
 @Entity('comprobantes')
 export class Comprobante {
@@ -15,7 +16,7 @@ export class Comprobante {
   @Column()
   reservaId: number;
 
-  @Column('datetime2')
+  @Column({ type: FECHA_HORA })
   fechaEmision: Date;
 
   @Column('decimal', { precision: 10, scale: 2, transformer: numerico })

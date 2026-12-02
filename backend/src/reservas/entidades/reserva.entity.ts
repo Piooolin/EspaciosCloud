@@ -3,6 +3,7 @@
 
 import { Column, Entity, Index, PrimaryGeneratedColumn } from 'typeorm';
 import { numerico } from '../../comun/reloj';
+import { FECHA_HORA, TEXTO } from '../../comun/base-datos';
 import type { Tarifario } from '../../precios/motor-precios.service';
 import { TransicionInvalida } from '../errores';
 
@@ -16,7 +17,7 @@ const dec4 = { precision: 10, scale: 4, transformer: numerico } as const;
 
 @Entity('reservas')
 // RN-04 · Integridad (principio II): una sola reserva ACTIVA por franja. Índice único FILTRADO:
-// las canceladas no ocupan la franja. SQL Server rechaza el segundo INSERT activo (error 2627/2601).
+// las canceladas no ocupan la franja. La base rechaza el segundo INSERT activo (SQL Server 2627/2601, PostgreSQL 23505).
 @Index('UQ_reserva_franja_activa', ['espacioId', 'fecha', 'hora'], {
   unique: true,
   where: "estado IN ('pendiente','confirmada')",
@@ -47,13 +48,13 @@ export class Reserva {
   @Column({ length: 12, default: 'pendiente' })
   estado: EstadoReserva;
 
-  @Column({ type: 'nvarchar', length: 12, nullable: true })
+  @Column({ type: TEXTO, length: 12, nullable: true })
   motivoCancelacion: MotivoCancelacion | null;
 
-  @Column('datetime2')
+  @Column({ type: FECHA_HORA })
   fechaRegistro: Date;
 
-  @Column('datetime2')
+  @Column({ type: FECHA_HORA })
   fechaLimitePago: Date;
 
   // ---- Tarifario (RN-03: el precio cobrado queda congelado) ----

@@ -43,6 +43,35 @@ jobs:
           echo "SQL Server no respondió a tiempo" && exit 1
       - run: npm run test:e2e
 
+  # specs/003-demo-postgresql: la misma suite e2e contra PostgreSQL (motor de la demo pública en Neon).
+  backend-postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: ci-postgres   # contenedor desechable del CI, sin datos reales
+          POSTGRES_DB: espacioscloud_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DB_TYPE: postgres
+      DB_HOST: localhost
+      DB_USER: postgres
+      DB_PASSWORD: ci-postgres
+      DB_NAME_TEST: espacioscloud_test
+      JWT_SECRET: ci-secret
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm, cache-dependency-path: backend/package-lock.json }
+      - run: npm ci
+      - run: npm run test:e2e
+
   frontend:
     runs-on: ubuntu-latest
     defaults:
