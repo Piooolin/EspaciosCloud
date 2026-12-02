@@ -60,4 +60,12 @@ describe('Validaciones y casos límite de la API', () => {
       if (f.pasada) expect(f.disponible).toBe(false);
     }
   });
+
+  it('un registro que pide rol admin crea una cuenta de cliente (FR-013)', async () => {
+    const r = await ctx.http().post('/api/auth/registro')
+      .send({ nombre: 'Intruso', email: `intruso.${Date.now()}@prueba.pe`, password: 'secreto123', rol: 'admin' })
+      .expect(201);
+    expect(r.body.usuario.rol).toBe('cliente');
+    await ctx.http().get('/api/reservas').set({ Authorization: `Bearer ${r.body.token}` }).expect(403);
+  });
 });
