@@ -39,4 +39,6 @@ export const Icon = {
   sunrise: (p: P) => (<svg {...base} {...p}><path d="M12 2v6M5.6 9.6l1.4 1.4M2 16h2M20 16h2M17 11l1.4-1.4M3 20h18M8 16a4 4 0 0 1 8 0M9 5l3-3 3 3" /></svg>),
   sunset: (p: P) => (<svg {...base} {...p}><path d="M12 9V3M5.6 9.6l1.4 1.4M2 16h2M20 16h2M17 11l1.4-1.4M3 20h18M8 16a4 4 0 0 1 8 0M15 6l-3 3-3-3" /></svg>),
   ball: (p: P) => (<svg {...base} {...p}><circle cx="12" cy="12" r="9" /><path d="m12 7 4 3-1.5 4.5h-5L8 10l4-3ZM12 3v4M21 10.5l-5 0M16 14.5l2.5 4M8 14.5l-2.5 4M3 10.5l5 0" /></svg>),
+  mapPin: (p: P) => (<svg {...base} {...p}><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z" /><circle cx="12" cy="9.5" r="2.5" /></svg>),
+  navigation: (p: P) => (<svg {...base} {...p}><path d="m3 11 18-8-8 18-2-8-8-2Z" /></svg>),
 };

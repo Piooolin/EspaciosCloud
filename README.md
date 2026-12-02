@@ -90,6 +90,7 @@ specs/001-reservar-espacio/       ← CU-01: spec · plan · research · data-mo
 specs/002-despliegue-azure/       ← despliegue público: seguridad y configuración de nube
 specs/003-demo-postgresql/        ← soporte de PostgreSQL, Neon y GitHub Pages
 specs/004-interfaz-publica/       ← portada pública y reserva por día → momento → hora
+specs/005-mapa-sedes/             ← mapa de sedes (Leaflet + OpenStreetMap) con horarios y servicios
 backend/                          ← API NestJS
 frontend/                         ← web React
 docs/evidencias/                  ← capturas de pantalla, artefactos SDD y resultado de las pruebas
@@ -139,7 +140,12 @@ Contrato completo en [`specs/001-reservar-espacio/contracts/api-reservas.yaml`](
 - Contraseñas con bcrypt, sesiones con JWT, secretos solo en la configuración de Azure; CORS limitado a la web.
 - El registro público siempre crea clientes; límite de 10 intentos por minuto en registro e inicio de sesión.
 
-## Créditos de las fotos
+## Créditos
+
+Mapa: [Leaflet](https://leafletjs.com) con datos y teselas de © [OpenStreetMap](https://www.openstreetmap.org/copyright).
+Las sedes y direcciones de la demo son ficticias.
+
+### Fotos
 
 Fotos de [Unsplash](https://unsplash.com) (licencia Unsplash), en `frontend/public/img/`:
 

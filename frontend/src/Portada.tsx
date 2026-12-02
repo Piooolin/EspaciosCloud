@@ -3,6 +3,8 @@ import { Espacio, getEspacios } from './api';
 import { Icon } from './icons';
 import { foto, fotoCancha, precioDesde } from './fotos';
 import { soles } from './Reservar';
+import { SEDES, sedeDe } from './sedes';
+import { Mapa, FichaSede } from './FichaSede';
 
 // specs/004 · HU8: portada pública. El visitante ve canchas, fotos y precios sin iniciar sesión.
 const PANELES = ['jugador-noche.jpg', 'balon-luces.jpg', 'jugada-pies.jpg'];
@@ -25,6 +27,9 @@ const CONSEJOS = [
 export function Portada({ onElegir }: { onElegir: (id: number) => void }) {
   const [espacios, setEspacios] = useState<Espacio[] | null>(null);
   const [error, setError] = useState(false);
+  // Sede elegida en «Encuéntranos» (null = vista general con todas las sedes)
+  const [sedeActiva, setSedeActiva] = useState<number | null>(null);
+  const abierta = sedeActiva ?? SEDES[0].espacioId;
 
   function cargar() {
     setError(false);
@@ -94,7 +99,10 @@ export function Portada({ onElegir }: { onElegir: (id: number) => void }) {
                   </div>
                   <div className="cancha-card__body">
                     <h3>{e.nombre}</h3>
-                    <p className="cancha-card__meta"><Icon.users width={16} height={16} /> Hasta {e.aforo} jugadores</p>
+                    <p className="cancha-card__meta">
+                      <Icon.users width={16} height={16} /> Hasta {e.aforo} jugadores
+                      {sedeDe(e.id) && <><Icon.mapPin width={16} height={16} /> {sedeDe(e.id)!.distrito}</>}
+                    </p>
                     <div className="cancha-card__pie">
                       <span className="cancha-card__precio">Desde <b>S/ {soles(precioDesde(e.tarifaBase))}</b> / hora</span>
                       <span className="cancha-card__cta">Ver horarios <Icon.arrowRight width={16} height={16} /></span>
@@ -107,6 +115,41 @@ export function Portada({ onElegir }: { onElegir: (id: number) => void }) {
             )}
           </div>
         )}
+      </section>
+
+      <section id="sedes" className="seccion seccion--sedes">
+        <header className="seccion__head">
+          <h2 className="display">Encuén<em>tranos</em></h2>
+          <p>Tres sedes en Lima, abiertas todos los días de 8:00 a 22:00. Toca una sede para ver cómo llegar.</p>
+        </header>
+        <div className="sedes">
+          <Mapa sedes={SEDES} activa={sedeActiva} onElegir={setSedeActiva} alto={480} />
+          <div className="sedes__lista">
+            {SEDES.map((s) => {
+              const on = abierta === s.espacioId;
+              const cancha = espacios?.find((e) => e.id === s.espacioId);
+              return (
+                <article key={s.espacioId} className={`sede ${on ? 'is-on' : ''}`}>
+                  <button className="sede__head" onClick={() => setSedeActiva(s.espacioId)} aria-expanded={on}>
+                    <span className="sede__letra">{s.letra}</span>
+                    <span className="sede__titulo">
+                      <b>{s.nombre}</b>
+                      <small>{s.distrito}{cancha && ` · ${cancha.nombre} (${cancha.tipo})`}</small>
+                    </span>
+                    <Icon.chevronDown width={18} height={18} />
+                  </button>
+                  {on && (
+                    <FichaSede sede={s} accion={
+                      <button className="btn btn--primary btn--sm" onClick={() => onElegir(s.espacioId)}>
+                        Ver horarios <Icon.arrowRight width={15} height={15} />
+                      </button>} />
+                  )}
+                </article>
+              );
+            })}
+          </div>
+        </div>
+        <p className="nota-ficticia">Sedes y direcciones ficticias: esta es una demo de portafolio.</p>
       </section>
 
       <section id="como-funciona" className="banda">
