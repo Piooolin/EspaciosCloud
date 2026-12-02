@@ -15,11 +15,11 @@
 
 - [X] T047 [P] [HU6] Aviso de demo en `frontend/src/AvisoDemo.tsx`, `frontend/src/main.tsx` y `frontend/src/styles.css`
 - [X] T048 [P] [HU6] Pago solo con datos *sandbox* en `frontend/src/Pago.tsx`
-- [X] T049 [P] [HU5] Ruteo de la SPA en `frontend/public/staticwebapp.config.json`
+- [X] T049 [P] [HU5] Ruteo de la SPA en `frontend/public/staticwebapp.config.json` (retirado en specs/003: la web va en GitHub Pages)
 
 ## Fase 3: Publicación (HU5)
 
 - [X] T050 README de portafolio (español + resumen en inglés) en `README.md`
-- [ ] T051 Repositorio público en GitHub y secreto `CI_SA_PASSWORD` para el CI
-- [ ] T052 Recursos de Azure (SQL, App Service, Static Web Apps) y alerta de presupuesto
-- [ ] T053 Desplegar API y web; verificar SC-006 y SC-007
+- [X] T051 Repositorio público en GitHub y secreto `CI_SA_PASSWORD` para el CI
+- [X] T052 Recursos de Azure: App Service F1. Azure SQL y Static Web Apps no estaban disponibles → ver `specs/003-demo-postgresql`
+- [ ] T053 Desplegar API y web; verificar SC-006 y SC-007 (continúa en T060–T061 de `specs/003`)

@@ -1030,3 +1030,4 @@ body {
   border-bottom: 1px solid var(--pico-line);
   font-size: 13px; line-height: 1.4; text-align: center;
 }
+.aviso-demo__despertando { flex-basis: 100%; font-weight: 600; }

@@ -45,7 +45,8 @@ Textos, mensajes y documentación en español. La reserva se completa en cuatro 
 
 ## Restricciones técnicas
 
-- Backend NestJS 11 + TypeORM sobre SQL Server 2022 / Azure SQL; frontend React 18 + Vite.
+- Backend NestJS 11 + TypeORM sobre SQL Server 2022 (local) o PostgreSQL (demo pública en Neon, `DB_TYPE`);
+  frontend React 18 + Vite. Las reglas del principio II se cumplen y prueban en ambos motores.
 - Respuesta de disponibilidad (con cálculo de tarifas) ≤ 3 s.
 - Plazo de pago de una reserva pendiente: 10 minutos.
 - Pasarela de pago: en desarrollo y pruebas se usa el modo *sandbox* con tarjetas de prueba; nunca credenciales reales.
@@ -62,4 +63,4 @@ Esta constitución prevalece sobre cualquier otra práctica del repositorio. Una
 aprobación del equipo, incremento de versión (semántico) y revisión de las plantillas afectadas. Toda revisión de código
 verifica el cumplimiento de los principios I a VII.
 
-**Versión**: 1.1.0 | **Ratificada**: 2026-11-05 | **Última enmienda**: 2026-11-05
+**Versión**: 1.2.0 | **Ratificada**: 2026-11-05 | **Última enmienda**: 2026-12-01 (PostgreSQL para la demo pública, specs/003)

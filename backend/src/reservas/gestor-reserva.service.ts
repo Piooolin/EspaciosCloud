@@ -3,7 +3,8 @@
 
 import { ForbiddenException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, EntityManager, In, Repository } from 'typeorm';
+import { DataSource, EntityManager, In, LessThan, Repository } from 'typeorm';
+import { esConflictoConcurrencia, esDuplicado } from '../comun/base-datos';
 import { RELOJ, Reloj, fechaISO, inicioFranja } from '../comun/reloj';
 import { EspaciosService } from '../espacios/espacios.service';
 import { Espacio } from '../espacios/espacio.entity';
@@ -31,9 +32,6 @@ export interface PagarDto {
   tokenPago: string;
 }
 
-const ERRORES_DUPLICADO = [2627, 2601]; // violación de índice único en SQL Server
-const ERROR_INTERBLOQUEO = 1205; // víctima de deadlock: se reintenta
-const numeroError = (e: any) => e?.number ?? e?.driverError?.number ?? e?.originalError?.info?.number;
 
 @Injectable()
 export class GestorReserva {
@@ -138,10 +136,9 @@ export class GestorReserva {
         });
         return this.vistaPendiente(reserva, espacio);
       } catch (e: any) {
-        const n = numeroError(e);
-        if (ERRORES_DUPLICADO.includes(n)) throw new FranjaTomada(); // curso 7b
-        if (n === ERROR_INTERBLOQUEO && intento < 4) continue;
-        if (n === ERROR_INTERBLOQUEO) throw new FranjaTomada();
+        if (esDuplicado(e)) throw new FranjaTomada(); // curso 7b
+        if (esConflictoConcurrencia(e) && intento < 4) continue; // otra transacción ganó: se reintenta
+        if (esConflictoConcurrencia(e)) throw new FranjaTomada();
         throw e;
       }
     }
@@ -252,12 +249,10 @@ export class GestorReserva {
 
   /** Llamado por TemporizadorExpiracion. Idempotente: puede correr en varias instancias a la vez. */
   async liberarReservasVencidas(): Promise<number> {
-    const res = await this.reservas
-      .createQueryBuilder()
-      .update(Reserva)
-      .set({ estado: 'cancelada', motivoCancelacion: 'vencida' })
-      .where("estado = 'pendiente' AND fechaLimitePago < :ahora", { ahora: this.reloj.ahora() })
-      .execute();
+    const res = await this.reservas.update(
+      { estado: 'pendiente', fechaLimitePago: LessThan(this.reloj.ahora()) },
+      { estado: 'cancelada', motivoCancelacion: 'vencida' },
+    );
     const n = res.affected ?? 0;
     if (n) this.log.log(`Liberadas ${n} reserva(s) vencida(s)`);
     return n;
