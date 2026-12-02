@@ -7,4 +7,4 @@
 - [X] T058 [FR-020] Publicación en `.github/workflows/pages.yml`
 - [X] T059 [FR-021] Despertar la API y avisar en `frontend/src/AvisoDemo.tsx`
 - [X] T060 [SC-010] Configuración de App Service (variables, Node 22, HTTPS) y despliegue de la API
-- [ ] T061 [SC-010] Verificación de la demo pública de punta a punta
+- [X] T061 [SC-010] Verificación de la demo pública de punta a punta

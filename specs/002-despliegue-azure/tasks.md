@@ -22,4 +22,4 @@
 - [X] T050 README de portafolio (español + resumen en inglés) en `README.md`
 - [X] T051 Repositorio público en GitHub y secreto `CI_SA_PASSWORD` para el CI
 - [X] T052 Recursos de Azure: App Service F1. Azure SQL y Static Web Apps no estaban disponibles → ver `specs/003-demo-postgresql`
-- [ ] T053 Desplegar API y web; verificar SC-006 y SC-007 (continúa en T060–T061 de `specs/003`)
+- [X] T053 Desplegar API y web; verificar SC-006 y SC-007 (hecho en T060–T061 de `specs/003`)
