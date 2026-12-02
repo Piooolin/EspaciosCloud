@@ -1,14 +1,16 @@
 # EspaciosCloud — Reserva de espacios con tarifa dinámica
 
-<!-- ENLACES -->
+[![CI](https://github.com/Piooolin/EspaciosCloud/actions/workflows/ci.yml/badge.svg)](https://github.com/Piooolin/EspaciosCloud/actions/workflows/ci.yml)
+
+**Demo en vivo: https://piooolin.github.io/EspaciosCloud/** · API: `https://espacioscloud-api-l6kue.azurewebsites.net/api/espacios`
 
 Plataforma web para reservar canchas sintéticas, salas de ensayo y espacios de coworking con **precios dinámicos**
 (*Yield Management*): la tarifa de cada hora cambia según la antelación, la ocupación del día y si es hora pico o
 valle, y el cliente ve siempre el desglose del cálculo antes de pagar.
 
 > **English summary** — EspaciosCloud is a booking platform for sports courts and shared spaces with **dynamic
-> pricing**. Built with **NestJS 11 + TypeORM + SQL Server** and **React 18 + Vite**, deployed on **Azure** (App
-> Service, Static Web Apps, Azure SQL). It guarantees no double bookings under concurrency (filtered unique index +
+> pricing**. Built with **NestJS 11 + TypeORM** (SQL Server 2022 or PostgreSQL) and **React 18 + Vite**; the live demo runs on
+> **Azure App Service**, **Neon PostgreSQL** and **GitHub Pages**. It guarantees no double bookings under concurrency (filtered unique index +
 > `SERIALIZABLE` transactions: 20 simultaneous requests → exactly 1 booking), includes a sandbox payment gateway,
 > PDF receipts and a 10-minute payment hold. The project was analysed with **AUP/ICONIX** and implemented with
 > **Spec-Driven Development** (GitHub Spec Kit + Claude Code). 45 automated tests run on every push (GitHub Actions).
@@ -19,7 +21,8 @@ valle, y el cliente ve siempre el desglose del cálculo antes de pagar.
 
 Es una **demo de portafolio**: los pagos son simulados y nunca se cobra nada.
 
-1. Abre la demo y pulsa **Cliente demo** (o crea tu propia cuenta).
+1. Abre la demo y pulsa **Cliente demo** (o crea tu propia cuenta). Si la API estaba dormida (plan gratuito), la
+   primera carga puede tardar hasta un minuto; la página lo avisa.
 2. Elige una cancha y una fecha, y pulsa **Reservar** en cualquier hora.
 3. Paga con la tarjeta de prueba **4111 1111 1111 1111** (titular cualquiera, vencimiento futuro, CVV `123`).
 4. Descarga el comprobante en PDF.
@@ -49,21 +52,24 @@ Regla de precio (RN-02): `factor = 1 − antelación (hasta 0.20) + ocupación (
 ## Arquitectura
 
 ```text
-Navegador ──HTTPS──► Azure Static Web Apps        React 18 + Vite + TypeScript
+Navegador ──HTTPS──► GitHub Pages                         React 18 + Vite + TypeScript
               │
-              └─────► Azure App Service (Linux)    API NestJS 11 + TypeORM
+              └─────► Azure App Service F1 (Brasil Sur)   API NestJS 11 + TypeORM (Node 22)
                               │  TLS
                               ▼
-                      Azure SQL Database           SQL Server
+                      Neon PostgreSQL (São Paulo)         en local: SQL Server 2022
 ```
+
+La API funciona igual sobre **SQL Server** o **PostgreSQL** (`DB_TYPE`): el índice único parcial y la transacción
+`SERIALIZABLE` protegen contra la doble reserva en ambos motores, y el CI corre la suite e2e contra los dos.
 
 | Capa | Tecnología |
 |---|---|
 | Frontend | React 18, Vite, TypeScript, CSS propio (modo claro/oscuro, adaptable desde 360 px) |
 | API | NestJS 11, TypeORM, JWT, bcrypt, PDFKit, límite de peticiones por IP |
-| Base de datos | SQL Server 2022 (local) / Azure SQL Database (nube) |
-| Pruebas | Jest + Supertest: 15 unitarias y 30 e2e contra SQL Server |
-| CI | GitHub Actions: build y pruebas en cada push |
+| Base de datos | SQL Server 2022 (local) / PostgreSQL en Neon (demo pública) |
+| Pruebas | Jest + Supertest: 15 unitarias y 30 e2e, contra SQL Server y PostgreSQL |
+| CI/CD | GitHub Actions: build y pruebas en cada push; la web se publica sola en GitHub Pages |
 
 ## Metodología
 
@@ -78,7 +84,8 @@ AGENTS.md                         ← instrucciones para agentes de código (CLA
 .specify/memory/constitution.md   ← principios no negociables del proyecto
 .claude/commands/speckit.*.md     ← comandos /speckit.* para Claude Code
 specs/001-reservar-espacio/       ← CU-01: spec · plan · research · data-model · contrato API · tareas (40/40)
-specs/002-despliegue-azure/       ← despliegue público: seguridad, configuración de nube y publicación
+specs/002-despliegue-azure/       ← despliegue público: seguridad y configuración de nube
+specs/003-demo-postgresql/        ← soporte de PostgreSQL, Neon y GitHub Pages
 backend/                          ← API NestJS
 frontend/                         ← web React
 docs/evidencias/                  ← capturas de pantalla, artefactos SDD y resultado de las pruebas
@@ -104,7 +111,8 @@ En Windows también puedes usar `INICIAR-PLATAFORMA.bat` y seguir el guion de [D
 ```bash
 cd backend
 npm test           # 15 pruebas unitarias (motor de precios y máquina de estados de la reserva)
-npm run test:e2e   # 30 pruebas e2e contra SQL Server (escenarios de spec.md, concurrencia y validaciones)
+npm run test:e2e   # 30 pruebas e2e (escenarios de spec.md, concurrencia y validaciones)
+                   # con DB_TYPE=postgres corren contra PostgreSQL
 ```
 
 ## API
@@ -124,7 +132,7 @@ Contrato completo en [`specs/001-reservar-espacio/contracts/api-reservas.yaml`](
 
 - La tarjeta se convierte en un *token* en el navegador: la API solo recibe y guarda los últimos 4 dígitos.
 - El formulario de pago solo acepta los datos de prueba de la tabla de arriba.
-- Contraseñas con bcrypt, sesiones con JWT, secretos solo en la configuración de Azure.
+- Contraseñas con bcrypt, sesiones con JWT, secretos solo en la configuración de Azure; CORS limitado a la web.
 - El registro público siempre crea clientes; límite de 10 intentos por minuto en registro e inicio de sesión.
 
 ## Autor

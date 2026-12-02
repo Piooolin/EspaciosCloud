@@ -35,8 +35,9 @@ Trabaja en la rama de la funcionalidad (`001-reservar-espacio`). Cada tarea term
 |---|---|---|
 | Frontend | React 18 + Vite + TypeScript | `frontend/` |
 | API | NestJS 11 + TypeORM (Node 20/22) | `backend/` |
-| Base de datos | SQL Server 2022 (local) / Azure SQL Database (nube) | — |
-| Pruebas | Jest + Supertest (backend) | `backend/test/` |
+| Base de datos | SQL Server 2022 (local) / PostgreSQL en Neon (demo pública), según `DB_TYPE` | — |
+| Pruebas | Jest + Supertest (backend), e2e en ambos motores | `backend/test/` |
+| Despliegue | API en Azure App Service F1 · web en GitHub Pages | `specs/003-demo-postgresql/` |
 
 ## 4. Comandos
 

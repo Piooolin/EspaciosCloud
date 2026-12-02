@@ -1,5 +1,5 @@
 // Cliente de la API de EspaciosCloud (contrato: specs/001-reservar-espacio/contracts/api-reservas.yaml).
-const BASE = (import.meta as any).env?.VITE_API_URL || 'http://localhost:3000/api';
+export const BASE = (import.meta as any).env?.VITE_API_URL || 'http://localhost:3000/api';
 
 export interface Espacio {
   id: number;
