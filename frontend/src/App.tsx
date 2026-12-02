@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Icon } from './icons';
 import { useTema, useUsuario, useMisReservas } from './sesion';
 import { Login } from './Login';
+import { Portada } from './Portada';
 import { Reservar } from './Reservar';
 import { MisReservas } from './MisReservas';
 import { AdminPanel } from './AdminPanel';
@@ -16,17 +17,34 @@ function fechaLargaDe(f: string) {
   return new Date(y, m - 1, d).toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 }
 
-type Vista = 'reservar' | 'mis-reservas' | 'panel' | 'analisis';
+// specs/004: la portada y la página de cada cancha son públicas; el inicio de sesión se pide en una ventana
+// solo al reservar o al abrir «Mis reservas» (FR-023).
+type Vista = 'inicio' | 'cancha' | 'mis-reservas' | 'panel' | 'analisis';
+type PedidoLogin = { motivo?: string; luego?: Vista };
 
 export function App() {
   const [tema, toggleTema] = useTema();
   const [usuario, entrar, salir, avisoSesion] = useUsuario();
   const { reservas, recargar, cancelar } = useMisReservas(!!usuario);
-  const [vista, setVista] = useState<Vista>('reservar');
+  const [vista, setVista] = useState<Vista>(() => (usuario?.rol === 'admin' ? 'panel' : 'inicio'));
+  const [canchaId, setCanchaId] = useState<number | null>(null);
+  const [login, setLogin] = useState<PedidoLogin | null>(null);
   const [menu, setMenu] = useState(false);
   // Retomar el pago de una reserva pendiente desde «Mis reservas»
   const [pagando, setPagando] = useState<MiReserva | null>(null);
   const [recibo, setRecibo] = useState<Recibo | null>(null);
+
+  const esAdmin = usuario?.rol === 'admin';
+
+  function irA(v: Vista) {
+    if (v === 'mis-reservas' && !usuario) {
+      setLogin({ motivo: 'Inicia sesión para ver tus reservas.', luego: 'mis-reservas' });
+      return;
+    }
+    setVista(v);
+    setMenu(false);
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  }
 
   async function retomarPago(id: number) {
     const fresca = (await getMisReservas().catch(() => [] as MiReserva[])).find((r) => r.id === id);
@@ -35,48 +53,43 @@ export function App() {
   }
   // Al abrir «Mis reservas» se vuelven a leer los estados (pendiente, confirmada, cancelada)
   useEffect(() => { if (vista === 'mis-reservas') recargar(); }, [vista]);
-
-  if (!usuario) {
-    return <Login onEntrar={(u, token) => { entrar(u, token); setVista(u.rol === 'admin' ? 'panel' : 'reservar'); }}
-      tema={tema} onTema={toggleTema} aviso={avisoSesion} />;
-  }
-
-  const esAdmin = usuario.rol === 'admin';
-  const activas = reservas.filter((r) => r.estado !== 'cancelada').length; // pendientes + confirmadas
+  // Si la sesión expiró (la API respondió 401) se vuelve a pedir el inicio de sesión
+  useEffect(() => { if (avisoSesion) setLogin({}); }, [avisoSesion]);
 
   // Vista efectiva según el rol (evita estados cruzados)
-  const vistaAdmin = vista === 'analisis' ? 'analisis' : 'panel';
-  const vistaCliente = vista === 'mis-reservas' ? 'mis-reservas' : 'reservar';
+  const actual: Vista = esAdmin
+    ? (vista === 'analisis' ? 'analisis' : 'panel')
+    : vista === 'panel' || vista === 'analisis' || (vista === 'mis-reservas' && !usuario) || (vista === 'cancha' && canchaId == null)
+      ? 'inicio' : vista;
 
-  const navCliente = [
-    { id: 'reservar', txt: 'Reservar', ico: <Icon.calendarCheck width={16} height={16} /> },
-    { id: 'mis-reservas', txt: 'Mis reservas', ico: <Icon.list width={16} height={16} />, badge: activas },
-  ] as const;
-  const navAdmin = [
-    { id: 'panel', txt: 'Panel', ico: <Icon.grid width={16} height={16} /> },
-    { id: 'analisis', txt: 'Análisis de tarifas', ico: <Icon.trend width={16} height={16} /> },
-  ] as const;
-  const items = esAdmin ? navAdmin : navCliente;
-  const actual = esAdmin ? vistaAdmin : vistaCliente;
+  const activas = reservas.filter((r) => r.estado !== 'cancelada').length; // pendientes + confirmadas
+  const items: { id: Vista; txt: string; ico: JSX.Element; badge?: number }[] = esAdmin
+    ? [
+        { id: 'panel', txt: 'Panel', ico: <Icon.grid width={16} height={16} /> },
+        { id: 'analisis', txt: 'Análisis de tarifas', ico: <Icon.trend width={16} height={16} /> },
+      ]
+    : [
+        { id: 'inicio', txt: 'Canchas', ico: <Icon.ball width={16} height={16} /> },
+        { id: 'mis-reservas', txt: 'Mis reservas', ico: <Icon.list width={16} height={16} />, badge: usuario ? activas : 0 },
+      ];
+  const enCancha = actual === 'cancha';
 
   return (
-    <div className="app">
+    <div className={`app ${esAdmin ? 'app--admin' : ''}`}>
       <header className="topbar">
         <div className="topbar__inner">
-          <div className="brand">
-            <span className="brand__mark" aria-hidden="true"><Icon.bolt width={22} height={22} /></span>
-            <div className="brand__txt">
-              <h1>{esAdmin ? 'EspaciosCloud · Admin' : 'EspaciosCloud'}</h1>
-              <p>{esAdmin ? 'Consola de administración' : 'Reserva tu cancha en minutos'}</p>
-            </div>
-          </div>
+          <button className="marca" onClick={() => irA(esAdmin ? 'panel' : 'inicio')} aria-label="EspaciosCloud, ir al inicio">
+            <span className="marca__ico" aria-hidden="true"><Icon.bolt width={18} height={18} /></span>
+            <span className="marca__txt">Espacios<b>Cloud</b></span>
+            {esAdmin && <span className="marca__tag">Admin</span>}
+          </button>
 
           <nav className="nav" aria-label="Secciones">
             {items.map((it) => (
-              <button key={it.id} className={`nav__item ${actual === it.id ? 'is-active' : ''}`}
-                onClick={() => setVista(it.id as Vista)}>
+              <button key={it.id} className={`nav__item ${actual === it.id || (enCancha && it.id === 'inicio') ? 'is-active' : ''}`}
+                onClick={() => irA(it.id)}>
                 {it.ico} {it.txt}
-                {'badge' in it && it.badge! > 0 && <span className="nav__badge">{it.badge}</span>}
+                {!!it.badge && <span className="nav__badge">{it.badge}</span>}
               </button>
             ))}
           </nav>
@@ -87,52 +100,94 @@ export function App() {
               {tema === 'dark' ? <Icon.sun width={18} height={18} /> : <Icon.moon width={18} height={18} />}
             </button>
 
-            <div className="usuario">
-              <button className="usuario__btn" onClick={() => setMenu((m) => !m)} aria-expanded={menu}>
-                <span className={`avatar ${esAdmin ? 'avatar--admin' : ''}`}>
-                  {esAdmin ? <Icon.shield width={16} height={16} /> : <Icon.user width={16} height={16} />}
-                </span>
-                <span className="usuario__nombre">{usuario.nombre}</span>
-              </button>
-              {menu && (
-                <div className="menu" onMouseLeave={() => setMenu(false)}>
-                  <div className="menu__head">
-                    <b>{usuario.nombre}</b>
-                    <span>{usuario.email}</span>
-                    <span className={`rol-tag ${esAdmin ? 'rol-tag--admin' : ''}`}>
-                      {esAdmin ? 'Administrador' : 'Cliente'}
-                    </span>
+            {usuario ? (
+              <div className="usuario">
+                <button className="usuario__btn" onClick={() => setMenu((m) => !m)} aria-expanded={menu}>
+                  <span className={`avatar ${esAdmin ? 'avatar--admin' : ''}`}>
+                    {esAdmin ? <Icon.shield width={16} height={16} /> : <Icon.user width={16} height={16} />}
+                  </span>
+                  <span className="usuario__nombre">{usuario.nombre}</span>
+                </button>
+                {menu && (
+                  <div className="menu" onMouseLeave={() => setMenu(false)}>
+                    <div className="menu__head">
+                      <b>{usuario.nombre}</b>
+                      <span>{usuario.email}</span>
+                      <span className={`rol-tag ${esAdmin ? 'rol-tag--admin' : ''}`}>
+                        {esAdmin ? 'Administrador' : 'Cliente'}
+                      </span>
+                    </div>
+                    <button className="menu__item" onClick={() => { salir(); setMenu(false); irA('inicio'); }}>
+                      <Icon.logout width={16} height={16} /> Cerrar sesión
+                    </button>
                   </div>
-                  <button className="menu__item" onClick={() => { salir(); setMenu(false); }}>
-                    <Icon.logout width={16} height={16} /> Cerrar sesión
-                  </button>
-                </div>
-              )}
-            </div>
+                )}
+              </div>
+            ) : (
+              <button className="btn-entrar" onClick={() => setLogin({})}>
+                <Icon.user width={16} height={16} /> Ingresar
+              </button>
+            )}
           </div>
         </div>
 
         {/* Navegación móvil */}
         <nav className="nav-mobile" aria-label="Secciones">
           {items.map((it) => (
-            <button key={it.id} className={actual === it.id ? 'is-active' : ''}
-              onClick={() => setVista(it.id as Vista)}>
+            <button key={it.id} className={actual === it.id || (enCancha && it.id === 'inicio') ? 'is-active' : ''}
+              onClick={() => irA(it.id)}>
               {it.ico} {it.txt}
-              {'badge' in it && it.badge! > 0 && <span className="nav__badge">{it.badge}</span>}
+              {!!it.badge && <span className="nav__badge">{it.badge}</span>}
             </button>
           ))}
         </nav>
       </header>
 
-      <main className="container">
-        {esAdmin
-          ? (vistaAdmin === 'analisis' ? <AdminAnalisis /> : <AdminPanel />)
-          : (vistaCliente === 'mis-reservas'
-              ? <MisReservas reservas={reservas} onCancelar={cancelar} onPagar={retomarPago} />
-              : <Reservar usuario={usuario} onReservaCreada={recargar} />)}
-      </main>
+      {actual === 'inicio' ? (
+        <main><Portada onElegir={(id) => { setCanchaId(id); irA('cancha'); }} /></main>
+      ) : (
+        <main className="container">
+          {actual === 'panel' && <AdminPanel />}
+          {actual === 'analisis' && <AdminAnalisis />}
+          {actual === 'mis-reservas' && usuario && (
+            <MisReservas reservas={reservas} onCancelar={cancelar} onPagar={retomarPago} onReservar={() => irA('inicio')} />
+          )}
+          {actual === 'cancha' && canchaId != null && (
+            <Reservar key={canchaId} espacioId={canchaId} usuario={usuario}
+              pedirLogin={() => setLogin({ motivo: 'Inicia sesión para confirmar tu reserva.' })}
+              onCambiarCancha={(id) => { setCanchaId(id); window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior }); }}
+              onVolver={() => irA('inicio')} onReservaCreada={recargar} />
+          )}
+        </main>
+      )}
 
-      {pagando && (
+      <footer className="footer">
+        <div className="footer__inner">
+          <div>
+            <span className="marca__txt">Espacios<b>Cloud</b></span>
+            <p>Demo de portafolio · Proyecto académico de Análisis y Diseño de Sistemas II (USIL). Los pagos son simulados.</p>
+          </div>
+          <div className="footer__links">
+            <a href="https://github.com/Piooolin/EspaciosCloud" target="_blank" rel="noreferrer">Código en GitHub</a>
+            <span>Fotos: Unsplash</span>
+          </div>
+        </div>
+      </footer>
+
+      {login && (
+        <Modal titulo="Ingresa para continuar" onClose={() => setLogin(null)} ancho={440}>
+          <Login motivo={login.motivo} aviso={avisoSesion}
+            onEntrar={(u, token) => {
+              entrar(u, token);
+              const luego = login.luego;
+              setLogin(null);
+              if (u.rol === 'admin') irA('panel');
+              else if (luego) { setVista(luego); window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior }); }
+            }} />
+        </Modal>
+      )}
+
+      {pagando && usuario && (
         <Modal titulo="Pagar reserva" onClose={() => { setPagando(null); recargar(); }} ancho={480}>
           <Pago
             reserva={{ id: pagando.id, codigo: pagando.codigo, estado: 'pendiente', precio: pagando.precio,
@@ -149,7 +204,7 @@ export function App() {
               recargar();
             }}
             onCancelar={async () => { await cancelar(pagando.id).catch(() => undefined); setPagando(null); }}
-            onBuscarOtra={() => { setPagando(null); recargar(); setVista('reservar'); }} />
+            onBuscarOtra={() => { setPagando(null); recargar(); irA('inicio'); }} />
         </Modal>
       )}
       {recibo && (

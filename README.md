@@ -15,15 +15,16 @@ valle, y el cliente ve siempre el desglose del cálculo antes de pagar.
 > PDF receipts and a 10-minute payment hold. The project was analysed with **AUP/ICONIX** and implemented with
 > **Spec-Driven Development** (GitHub Spec Kit + Claude Code). 45 automated tests run on every push (GitHub Actions).
 
-![Grilla de disponibilidad con tarifa dinámica](docs/evidencias/capturas/02_P01_disponibilidad.png)
+![Portada pública de EspaciosCloud](docs/evidencias/capturas/00_portada.jpg)
 
 ## Pruébalo
 
 Es una **demo de portafolio**: los pagos son simulados y nunca se cobra nada.
 
-1. Abre la demo y pulsa **Cliente demo** (o crea tu propia cuenta). Si la API estaba dormida (plan gratuito), la
-   primera carga puede tardar hasta un minuto; la página lo avisa.
-2. Elige una cancha y una fecha, y pulsa **Reservar** en cualquier hora.
+1. Abre la demo y elige una cancha: no necesitas cuenta para ver horarios y precios. Si la API estaba dormida
+   (plan gratuito), la primera carga puede tardar hasta un minuto; la página lo avisa.
+2. Elige el día, el momento (mañana, tarde o noche) y la hora; pulsa **Reservar** y entra con **Cliente demo**
+   (o crea tu propia cuenta).
 3. Paga con la tarjeta de prueba **4111 1111 1111 1111** (titular cualquiera, vencimiento futuro, CVV `123`).
 4. Descarga el comprobante en PDF.
 
@@ -35,7 +36,9 @@ Es una **demo de portafolio**: los pagos son simulados y nunca se cobra nada.
 | Yape/Plin: celular `987 654 321`, código `123456` | Pago aprobado |
 | Yape/Plin: celular `987 650 002`, código `123456` | Rechazado por saldo insuficiente |
 
-El botón **Admin demo** abre la consola de administración (panel de reservas y análisis de tarifas).
+El botón **Admin demo** (en **Ingresar**) abre la consola de administración (panel de reservas y análisis de tarifas).
+
+![Página de la cancha: día, momento del día y hora](docs/evidencias/capturas/00_cancha.jpg)
 
 ## Qué resuelve
 
@@ -86,6 +89,7 @@ AGENTS.md                         ← instrucciones para agentes de código (CLA
 specs/001-reservar-espacio/       ← CU-01: spec · plan · research · data-model · contrato API · tareas (40/40)
 specs/002-despliegue-azure/       ← despliegue público: seguridad y configuración de nube
 specs/003-demo-postgresql/        ← soporte de PostgreSQL, Neon y GitHub Pages
+specs/004-interfaz-publica/       ← portada pública y reserva por día → momento → hora
 backend/                          ← API NestJS
 frontend/                         ← web React
 docs/evidencias/                  ← capturas de pantalla, artefactos SDD y resultado de las pruebas
@@ -134,6 +138,19 @@ Contrato completo en [`specs/001-reservar-espacio/contracts/api-reservas.yaml`](
 - El formulario de pago solo acepta los datos de prueba de la tabla de arriba.
 - Contraseñas con bcrypt, sesiones con JWT, secretos solo en la configuración de Azure; CORS limitado a la web.
 - El registro público siempre crea clientes; límite de 10 intentos por minuto en registro e inicio de sesión.
+
+## Créditos de las fotos
+
+Fotos de [Unsplash](https://unsplash.com) (licencia Unsplash), en `frontend/public/img/`:
+
+| Archivo | Autor |
+|---|---|
+| `jugador-noche.jpg` | [@sammyswae](https://unsplash.com/@sammyswae) |
+| `balon-luces.jpg` | [@inventorb](https://unsplash.com/@inventorb) |
+| `jugada-pies.jpg` | [@nebbbiia](https://unsplash.com/@nebbbiia) |
+| `cancha-a.jpg` | [@sarpit](https://unsplash.com/@sarpit) |
+| `cancha-b.jpg` | [@rovimatilla](https://unsplash.com/@rovimatilla) |
+| `cancha-c.jpg` | [@alamanga](https://unsplash.com/@alamanga) |
 
 ## Autor
 

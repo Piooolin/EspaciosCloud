@@ -33,4 +33,10 @@ export const Icon = {
   wallet: (p: P) => (<svg {...base} {...p}><path d="M3 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M16 12h.01" /></svg>),
   x: (p: P) => (<svg {...base} {...p} strokeWidth={2}><path d="M18 6 6 18M6 6l12 12" /></svg>),
   arrowRight: (p: P) => (<svg {...base} {...p}><path d="M5 12h14M13 6l6 6-6 6" /></svg>),
+  arrowLeft: (p: P) => (<svg {...base} {...p}><path d="M19 12H5M11 18l-6-6 6-6" /></svg>),
+  users: (p: P) => (<svg {...base} {...p}><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M21.5 20a6.5 6.5 0 0 0-4-6" /></svg>),
+  chevronDown: (p: P) => (<svg {...base} {...p}><path d="m6 9 6 6 6-6" /></svg>),
+  sunrise: (p: P) => (<svg {...base} {...p}><path d="M12 2v6M5.6 9.6l1.4 1.4M2 16h2M20 16h2M17 11l1.4-1.4M3 20h18M8 16a4 4 0 0 1 8 0M9 5l3-3 3 3" /></svg>),
+  sunset: (p: P) => (<svg {...base} {...p}><path d="M12 9V3M5.6 9.6l1.4 1.4M2 16h2M20 16h2M17 11l1.4-1.4M3 20h18M8 16a4 4 0 0 1 8 0M15 6l-3 3-3-3" /></svg>),
+  ball: (p: P) => (<svg {...base} {...p}><circle cx="12" cy="12" r="9" /><path d="m12 7 4 3-1.5 4.5h-5L8 10l4-3ZM12 3v4M21 10.5l-5 0M16 14.5l2.5 4M8 14.5l-2.5 4M3 10.5l5 0" /></svg>),
 };

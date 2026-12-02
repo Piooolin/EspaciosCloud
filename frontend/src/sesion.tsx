@@ -7,8 +7,8 @@ export type Tema = 'light' | 'dark';
 export function useTema(): [Tema, () => void] {
   const [tema, setTema] = useState<Tema>(() => {
     const guardado = localStorage.getItem('ym-tema') as Tema | null;
-    if (guardado) return guardado;
-    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    // specs/004: el tema claro es el predeterminado; el oscuro es opcional y se recuerda.
+    return guardado ?? 'light';
   });
 
   useEffect(() => {

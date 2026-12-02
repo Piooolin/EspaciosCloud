@@ -55,7 +55,7 @@ export function Comprobante({ recibo, onClose }: { recibo: Recibo; onClose: () =
           <div><dt>Cliente</dt><dd>{recibo.cliente}</dd></div>
           <div><dt>Espacio</dt><dd>{recibo.espacio}</dd></div>
           <div><dt>Tipo</dt><dd>{recibo.tipo}</dd></div>
-          <div><dt>Fecha</dt><dd style={{ textTransform: 'capitalize' }}>{fechaLarga(recibo.fecha)}</dd></div>
+          <div><dt>Fecha</dt><dd className="primera">{fechaLarga(recibo.fecha)}</dd></div>
           <div><dt>Horario</dt><dd>{String(recibo.hora).padStart(2, '0')}:00 – {String(recibo.hora + 1).padStart(2, '0')}:00</dd></div>
           {recibo.pago && <div><dt>Pago</dt><dd>{recibo.pago}</dd></div>}
         </dl>
