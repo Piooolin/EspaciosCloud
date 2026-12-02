@@ -22,6 +22,8 @@ import { NumeroAnimado } from './NumeroAnimado';
 import { Modal } from './Modal';
 import { Comprobante, Recibo } from './Comprobante';
 import { fotoCancha, precioDesde } from './fotos';
+import { sedeDe } from './sedes';
+import { Mapa, FichaSede } from './FichaSede';
 
 // v3 (SDD 001): integrado con la API real — PantallaDisponibilidad (P01) + PantallaConfirmacion (P02)
 // v4 (SDD 004): página pública de la cancha. Se elige día → momento del día → hora, mostrando pocas horas a la vez.
@@ -235,6 +237,7 @@ export function Reservar({
   }
 
   const espacio = disp?.espacio ?? espacios.find((e) => e.id === espacioId);
+  const sede = sedeDe(espacioId);
 
   // Ficha de una hora (función de render, no componente: así el botón conserva el foco al elegirlo)
   function hora(f: Franja) {
@@ -266,7 +269,8 @@ export function Reservar({
           {espacio && <span className="cancha-card__tipo">{espacio.tipo}</span>}
           <h1 className="display">{espacio?.nombre ?? 'Cancha'}</h1>
           {espacio && (
-            <p><Icon.users width={16} height={16} /> Hasta {espacio.aforo} jugadores · Desde S/ {soles(precioDesde(espacio.tarifaBase))} la hora</p>
+            <p><Icon.users width={16} height={16} /> Hasta {espacio.aforo} jugadores · Desde S/ {soles(precioDesde(espacio.tarifaBase))} la hora
+              {sede && <> · <Icon.mapPin width={16} height={16} /> {sede.distrito}</>}</p>
           )}
         </div>
       </section>
@@ -383,6 +387,17 @@ export function Reservar({
           <summary><Icon.tag width={16} height={16} /> ¿Por qué {hh(franjaSel.hora)} cuesta S/ {soles(franjaSel.precio)}?</summary>
           <PrecioSimple t={franjaSel.desglose} />
         </details>
+      )}
+
+      {sede && (
+        <section className="donde" aria-label="Dónde queda">
+          <h2 className="donde__titulo"><Icon.mapPin width={22} height={22} /> Dónde queda · {sede.nombre}</h2>
+          <div className="donde__grid">
+            <Mapa sedes={[sede]} alto={300} />
+            <FichaSede sede={sede} />
+          </div>
+          <p className="nota-ficticia">Sede y dirección ficticias: esta es una demo de portafolio.</p>
+        </section>
       )}
 
       <p className="pie">
