@@ -1,20 +1,20 @@
 import { useState } from 'react';
 import { Icon } from './icons';
-import { Tema, Usuario } from './sesion';
+import { Usuario } from './sesion';
 import { login as apiLogin, registro as apiRegistro } from './api';
 
 type Modo = 'login' | 'registro';
 
+// specs/004 · FR-023: el inicio de sesión se muestra en una ventana solo cuando hace falta (al reservar o al abrir
+// «Mis reservas»). Se usa dentro de <Modal>.
 export function Login({
   onEntrar,
-  tema,
-  onTema,
   aviso,
+  motivo,
 }: {
   onEntrar: (u: Usuario, token: string) => void;
-  tema: Tema;
-  onTema: () => void;
   aviso?: string;
+  motivo?: string;
 }) {
   const [modo, setModo] = useState<Modo>('login');
   const [nombre, setNombre] = useState('');
@@ -66,17 +66,23 @@ export function Login({
 
   return (
     <div className="login">
-      <button className="login__tema" onClick={onTema} aria-label="Cambiar tema">
-        {tema === 'dark' ? <Icon.sun width={18} height={18} /> : <Icon.moon width={18} height={18} />}
-      </button>
+      {motivo && <p className="login__motivo">{motivo}</p>}
 
-      <div className="login__brand">
-        <span className="brand__mark brand__mark--lg" aria-hidden="true">
-          <Icon.bolt width={26} height={26} />
-        </span>
-        <h1>EspaciosCloud</h1>
-        <p>Plataforma de reserva de espacios con precios dinámicos</p>
+      <div className="login__demo">
+        <span>¿Solo quieres probar? Entra con una cuenta de ejemplo:</span>
+        <div>
+          <button type="button" className="btn btn--primary" disabled={cargando}
+            onClick={() => demo('diego@cliente.pe', 'cliente1234')}>
+            <Icon.user width={16} height={16} /> Cliente demo
+          </button>
+          <button type="button" className="btn-ghost" disabled={cargando}
+            onClick={() => demo('admin@yield.pe', 'admin1234')}>
+            <Icon.shield width={16} height={16} /> Admin demo
+          </button>
+        </div>
       </div>
+
+      <div className="login__o"><span>o con tu cuenta</span></div>
 
       <form className="login__card" onSubmit={submit}>
         <div className="segmented" role="tablist" aria-label="Iniciar sesión o registrarse">
@@ -169,20 +175,7 @@ export function Login({
           )}
         </p>
 
-        <div className="login__demo">
-          <span>Cuentas de ejemplo (ya creadas):</span>
-          <div>
-            <button type="button" disabled={cargando} onClick={() => demo('diego@cliente.pe', 'cliente1234')}>
-              Cliente demo
-            </button>
-            <button type="button" disabled={cargando} onClick={() => demo('admin@yield.pe', 'admin1234')}>
-              Admin demo
-            </button>
-          </div>
-        </div>
       </form>
-
-      <p className="login__pie">Proyecto académico · Análisis y Diseño de Sistemas II · USIL 2026-02</p>
     </div>
   );
 }

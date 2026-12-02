@@ -32,10 +32,12 @@ export function MisReservas({
   reservas,
   onCancelar,
   onPagar,
+  onReservar,
 }: {
   reservas: MiReserva[];
   onCancelar: (id: number) => void;
   onPagar: (id: number) => void;
+  onReservar: () => void;
 }) {
   const activas = reservas.filter((r) => r.estado === 'confirmada');
   const total = activas.reduce((s, r) => s + r.precio, 0);
@@ -57,7 +59,8 @@ export function MisReservas({
       {reservas.length === 0 ? (
         <div className="vacio">
           <Icon.calendarCheck width={28} height={28} aria-hidden="true" />
-          <p>Aún no tienes reservas. Ve a <b>Reservar</b> para crear la primera.</p>
+          <p>Aún no tienes reservas.</p>
+          <button className="btn btn--primary btn--auto" onClick={onReservar}>Ver canchas</button>
         </div>
       ) : (
         <div className="reservas">

@@ -94,3 +94,43 @@ export function DetallePrecio({
     </div>
   );
 }
+
+/**
+ * specs/004 · FR-025: el mismo Tarifario del backend explicado en palabras simples para el cliente
+ * («¿Por qué este precio?»). El desglose técnico (DesgloseTarifa) sigue disponible en la confirmación.
+ */
+export function PrecioSimple({ t }: { t: Tarifario }) {
+  const pct = (n: number) => {
+    const v = Math.round(n * 100);
+    return v === 0 ? 'sin cambio' : `${v > 0 ? '+' : '−'}${Math.abs(v)} %`;
+  };
+  const horas = t.antelacionHoras ?? 0;
+  const anticipacion = horas >= 48 ? `${Math.floor(horas / 24)} días` : `${Math.round(horas)} horas`;
+  const tipoHora = t.categoria === 'pico' ? 'Horario de más demanda'
+    : t.categoria === 'valle' ? 'Horario tranquilo' : 'Horario regular';
+  const bruto = 1 + t.factorAntelacion + t.factorOcupacion + t.factorTipoHora;
+  const acotado = Math.abs(bruto - t.factorTotal) > 0.00005;
+  const filas: [string, string, string][] = [
+    [`Reservas con ${anticipacion} de anticipación`, pct(t.factorAntelacion), t.factorAntelacion < 0 ? 'baja' : ''],
+    [`El día va ${t.ocupacionPct ?? 0} % ocupado`, pct(t.factorOcupacion), t.factorOcupacion > 0 ? 'sube' : ''],
+    [tipoHora, pct(t.factorTipoHora), t.factorTipoHora > 0 ? 'sube' : t.factorTipoHora < 0 ? 'baja' : ''],
+  ];
+  return (
+    <div className="precio-simple">
+      <div className="precio-simple__fila precio-simple__fila--base">
+        <span>Precio base de la cancha</span><b>S/ {soles(t.tarifaBase)}</b>
+      </div>
+      {filas.map(([txt, val, cls]) => (
+        <div key={txt} className="precio-simple__fila">
+          <span>{txt}</span><b className={cls}>{val}</b>
+        </div>
+      ))}
+      {acotado && (
+        <p className="precio-simple__nota">Aplicamos un tope: el precio nunca baja más de 30 % ni sube más de 80 %.</p>
+      )}
+      <div className="precio-simple__fila precio-simple__fila--total">
+        <span>Pagas</span><b>S/ {soles(t.tarifaFinal)}</b>
+      </div>
+    </div>
+  );
+}

@@ -86,10 +86,10 @@ export function Pago({
       <div className="pago-estado">
         <span className="pago-estado__ico"><Icon.clock width={26} height={26} /></span>
         <h3>Se agotó el tiempo para pagar</h3>
-        <p>Pasaron 10 minutos sin un pago aprobado, así que liberamos la franja <b>{horario}</b> de
+        <p>Pasaron 10 minutos sin un pago aprobado, así que liberamos el horario <b>{horario}</b> de
           la {espacio} para otros clientes. No se realizó ningún cobro.</p>
         <div className="confirmar__acciones" style={{ justifyContent: 'center' }}>
-          <button className="btn btn--primary" onClick={onBuscarOtra}>Buscar otra franja</button>
+          <button className="btn btn--primary" onClick={onBuscarOtra}>Buscar otra hora</button>
         </div>
       </div>
     );
@@ -99,21 +99,21 @@ export function Pago({
     <div className="pago">
       <div className={`pago__timer ${restante < 120 ? 'is-low' : ''}`}>
         <Icon.clock width={16} height={16} />
-        <span>La franja está reservada para ti. Tiempo restante para pagar</span>
+        <span>Esta hora está separada para ti. Tiempo restante para pagar</span>
         <b>{mmss(restante)}</b>
       </div>
 
       <dl className="confirmar__datos">
         <div><dt>Reserva</dt><dd>{reserva.codigo} · <span className="tag-pend">Pendiente de pago</span></dd></div>
         <div><dt>Cancha</dt><dd>{espacio}</dd></div>
-        <div><dt>Fecha y horario</dt><dd style={{ textTransform: 'capitalize' }}>{fechaLarga} · {horario}</dd></div>
+        <div><dt>Fecha y horario</dt><dd className="primera">{fechaLarga} · {horario}</dd></div>
       </dl>
 
       {error && (
         <div className="alerta alerta--error" role="alert">
           <Icon.alert width={18} height={18} />
           <div><b>El pago fue rechazado</b>
-            <span>{error} No se realizó ningún cobro y la franja sigue reservada para ti; puedes intentar otra vez o con otro medio de pago.</span></div>
+            <span>{error} No se realizó ningún cobro y la hora sigue separada para ti; puedes intentar otra vez o con otro medio de pago.</span></div>
         </div>
       )}
       {errorDatos && (
