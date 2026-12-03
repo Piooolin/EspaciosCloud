@@ -38,7 +38,7 @@ Es una **demo de portafolio**: los pagos son simulados y nunca se cobra nada.
 
 El botón **Admin demo** (en **Ingresar**) abre la consola de administración (panel de reservas y análisis de tarifas).
 
-![Página de la cancha: día, momento del día y hora](docs/evidencias/capturas/00_cancha.jpg)
+![Página de la cancha: día, momento del día, hora y ubicación de la sede](docs/evidencias/capturas/00_cancha.jpg)
 
 Al final de la portada están el contacto, las redes y el pie con los textos legales (política de privacidad,
 términos y libro de reclamaciones). La empresa y sus datos son ficticios: al pulsar un contacto o una red se avisa
