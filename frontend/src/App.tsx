@@ -11,6 +11,9 @@ import { Modal } from './Modal';
 import { Pago } from './Pago';
 import { Comprobante, Recibo } from './Comprobante';
 import { MiReserva, ResultadoPago, getMisReservas } from './api';
+import { Legal, DOCS_LEGALES } from './Legal';
+import { ListaContacto, Redes, AvisoFicticio } from './Contacto';
+import { NEGOCIO, DocLegal } from './negocio';
 
 function fechaLargaDe(f: string) {
   const [y, m, d] = f.split('-').map(Number);
@@ -19,7 +22,8 @@ function fechaLargaDe(f: string) {
 
 // specs/004: la portada y la página de cada cancha son públicas; el inicio de sesión se pide en una ventana
 // solo al reservar o al abrir «Mis reservas» (FR-023).
-type Vista = 'inicio' | 'cancha' | 'mis-reservas' | 'panel' | 'analisis';
+// specs/006: 'legal' muestra la política de privacidad, los términos y el libro de reclamaciones.
+type Vista = 'inicio' | 'cancha' | 'mis-reservas' | 'panel' | 'analisis' | 'legal';
 type PedidoLogin = { motivo?: string; luego?: Vista };
 
 export function App() {
@@ -29,6 +33,7 @@ export function App() {
   const [vista, setVista] = useState<Vista>(() => (usuario?.rol === 'admin' ? 'panel' : 'inicio'));
   const [canchaId, setCanchaId] = useState<number | null>(null);
   const [login, setLogin] = useState<PedidoLogin | null>(null);
+  const [docLegal, setDocLegal] = useState<DocLegal>('privacidad');
   const [menu, setMenu] = useState(false);
   // Retomar el pago de una reserva pendiente desde «Mis reservas»
   const [pagando, setPagando] = useState<MiReserva | null>(null);
@@ -46,6 +51,11 @@ export function App() {
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   }
 
+  function abrirLegal(d: DocLegal) {
+    setDocLegal(d);
+    irA('legal');
+  }
+
   async function retomarPago(id: number) {
     const fresca = (await getMisReservas().catch(() => [] as MiReserva[])).find((r) => r.id === id);
     if (fresca && fresca.estado === 'pendiente') setPagando(fresca);
@@ -57,7 +67,7 @@ export function App() {
   useEffect(() => { if (avisoSesion) setLogin({}); }, [avisoSesion]);
 
   // Vista efectiva según el rol (evita estados cruzados)
-  const actual: Vista = esAdmin
+  const actual: Vista = vista === 'legal' ? 'legal' : esAdmin
     ? (vista === 'analisis' ? 'analisis' : 'panel')
     : vista === 'panel' || vista === 'analisis' || (vista === 'mis-reservas' && !usuario) || (vista === 'cancha' && canchaId == null)
       ? 'inicio' : vista;
@@ -149,6 +159,9 @@ export function App() {
         <main className="container">
           {actual === 'panel' && <AdminPanel />}
           {actual === 'analisis' && <AdminAnalisis />}
+          {actual === 'legal' && (
+            <Legal doc={docLegal} onCambiar={(d) => { setDocLegal(d); window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior }); }} />
+          )}
           {actual === 'mis-reservas' && usuario && (
             <MisReservas reservas={reservas} onCancelar={cancelar} onPagar={retomarPago} onReservar={() => irA('inicio')} />
           )}
@@ -161,22 +174,51 @@ export function App() {
         </main>
       )}
 
+      {/* specs/006 · FR-037: pie con marca, contacto, enlaces legales y redes */}
       <footer className="footer">
         <div className="footer__inner">
-          <div>
+          <div className="footer__col footer__col--marca">
             <span className="marca__txt">Espacios<b>Cloud</b></span>
-            <p>Demo de portafolio · Proyecto académico de Análisis y Diseño de Sistemas II (USIL). Los pagos son simulados.</p>
+            <p>Canchas sintéticas en Surco, Miraflores y San Borja. Reserva en línea y paga menos reservando antes.</p>
+            <Redes className="redes--pie" />
           </div>
-          <div className="footer__links">
-            <a href="https://github.com/Piooolin/EspaciosCloud" target="_blank" rel="noreferrer">Código en GitHub</a>
-            <span>Fotos: Unsplash</span>
+          <div className="footer__col">
+            <h2>Contacto</h2>
+            <ListaContacto />
+          </div>
+          <div className="footer__col">
+            <h2>Legal</h2>
+            <ul className="footer__lista">
+              {DOCS_LEGALES.map((d) => (
+                <li key={d.id}>
+                  <button type="button" className="footer__link" onClick={() => abrirLegal(d.id)}>
+                    {d.id === 'reclamaciones' && <Icon.book width={15} height={15} />} {d.titulo}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="footer__col">
+            <h2>Proyecto</h2>
+            <ul className="footer__lista">
+              <li><a href="https://github.com/Piooolin/EspaciosCloud" target="_blank" rel="noreferrer">Código en GitHub</a></li>
+              <li><span>Fotos: Unsplash</span></li>
+              <li><span>Mapa: OpenStreetMap</span></li>
+            </ul>
           </div>
         </div>
+        <div className="footer__base">
+          <p>© 2026 {NEGOCIO.razonSocial} · RUC {NEGOCIO.ruc} · Empresa y datos ficticios.</p>
+          <p>Demo de portafolio · Proyecto académico de Análisis y Diseño de Sistemas II (USIL). Los pagos son simulados.</p>
+        </div>
       </footer>
+
+      <AvisoFicticio />
 
       {login && (
         <Modal titulo="Ingresa para continuar" onClose={() => setLogin(null)} ancho={440}>
           <Login motivo={login.motivo} aviso={avisoSesion}
+            onLegal={(d) => { setLogin(null); abrirLegal(d); }}
             onEntrar={(u, token) => {
               entrar(u, token);
               const luego = login.luego;

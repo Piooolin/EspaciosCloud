@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Icon } from './icons';
 import { Usuario } from './sesion';
 import { login as apiLogin, registro as apiRegistro } from './api';
+import { DocLegal } from './negocio';
 
 type Modo = 'login' | 'registro';
 
@@ -11,10 +12,12 @@ export function Login({
   onEntrar,
   aviso,
   motivo,
+  onLegal,
 }: {
   onEntrar: (u: Usuario, token: string) => void;
   aviso?: string;
   motivo?: string;
+  onLegal?: (d: DocLegal) => void;
 }) {
   const [modo, setModo] = useState<Modo>('login');
   const [nombre, setNombre] = useState('');
@@ -153,6 +156,15 @@ export function Login({
         {(error || aviso) && (
           <p className="login__error" role="alert">
             <Icon.alert width={15} height={15} /> {error || aviso}
+          </p>
+        )}
+
+        {/* specs/006 · FR-034: al crear la cuenta se aceptan los términos y la política de privacidad */}
+        {esRegistro && onLegal && (
+          <p className="login__legal">
+            Al crear tu cuenta aceptas los{' '}
+            <button type="button" onClick={() => onLegal('terminos')}>Términos y condiciones</button> y la{' '}
+            <button type="button" onClick={() => onLegal('privacidad')}>Política de privacidad</button>.
           </p>
         )}
 

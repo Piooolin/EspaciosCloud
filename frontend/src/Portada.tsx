@@ -5,6 +5,7 @@ import { foto, fotoCancha, precioDesde } from './fotos';
 import { soles } from './Reservar';
 import { SEDES, sedeDe } from './sedes';
 import { Mapa, FichaSede } from './FichaSede';
+import { SeccionContacto } from './Contacto';
 
 // specs/004 · HU8: portada pública. El visitante ve canchas, fotos y precios sin iniciar sesión.
 const PANELES = ['jugador-noche.jpg', 'balon-luces.jpg', 'jugada-pies.jpg'];
@@ -189,6 +190,8 @@ export function Portada({ onElegir }: { onElegir: (id: number) => void }) {
           <a href="#canchas" className="btn-lima">Reservar ahora <Icon.arrowRight width={18} height={18} /></a>
         </div>
       </section>
+
+      <SeccionContacto />
     </>
   );
 }
