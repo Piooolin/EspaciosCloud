@@ -91,6 +91,7 @@ specs/002-despliegue-azure/       ← despliegue público: seguridad y configura
 specs/003-demo-postgresql/        ← soporte de PostgreSQL, Neon y GitHub Pages
 specs/004-interfaz-publica/       ← portada pública y reserva por día → momento → hora
 specs/005-mapa-sedes/             ← mapa de sedes (Leaflet + OpenStreetMap) con horarios y servicios
+specs/006-contacto-legal/          ← contacto, redes, política de privacidad, términos y libro de reclamaciones
 backend/                          ← API NestJS
 frontend/                         ← web React
 docs/evidencias/                  ← capturas de pantalla, artefactos SDD y resultado de las pruebas
@@ -143,7 +144,7 @@ Contrato completo en [`specs/001-reservar-espacio/contracts/api-reservas.yaml`](
 ## Créditos
 
 Mapa: [Leaflet](https://leafletjs.com) con datos y teselas de © [OpenStreetMap](https://www.openstreetmap.org/copyright).
-Las sedes y direcciones de la demo son ficticias.
+Las sedes, la empresa (EspaciosCloud S.A.C., RUC 20999999991), el correo, el teléfono y las redes de la demo son ficticios.
 
 ### Fotos
 
