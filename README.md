@@ -40,6 +40,12 @@ El botón **Admin demo** (en **Ingresar**) abre la consola de administración (p
 
 ![Página de la cancha: día, momento del día, hora y ubicación de la sede](docs/evidencias/capturas/00_cancha.jpg)
 
+En el celular la misma página se adapta desde 360 px de ancho:
+
+<p align="center">
+  <img src="docs/evidencias/capturas/13_P01_movil.png" alt="Página de la cancha en el celular" width="300">
+</p>
+
 Al final de la portada están el contacto, las redes y el pie con los textos legales (política de privacidad,
 términos y libro de reclamaciones). La empresa y sus datos son ficticios: al pulsar un contacto o una red se avisa
 que es una cuenta de demostración.
