@@ -1672,7 +1672,7 @@ button.contacto__dato:focus-visible, .footer__link:focus-visible, .redes__btn:fo
 .legal__indice > b { display: block; margin-bottom: 10px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--text-muted); }
 .legal__indice ol { margin: 0; padding: 0 0 0 18px; display: flex; flex-direction: column; gap: 8px; font-size: 13.5px; color: var(--text-muted); }
 .legal__indice button {
-  padding: 0; border: none; background: none; cursor: pointer; font: inherit; color: var(--text-soft); text-align: left;
+  display: block; padding: 0; border: none; background: none; cursor: pointer; font: inherit; color: var(--text-soft); text-align: left;
 }
 .legal__indice button:hover { color: var(--text); text-decoration: underline; }
 .legal__doc { max-width: 720px; color: var(--text-soft); font-size: 15px; line-height: 1.65; }
