@@ -11,7 +11,7 @@ export const NEGOCIO = {
   correoReclamos: 'reclamos@espacioscloud.example',
   telefono: '(01) 555-0100',
   whatsapp: '+51 900 000 123',
-  atencion: 'Lunes a domingo · 8:00 – 22:00',
+  atencion: 'Lunes a domingo · 8:00 – 22:00', // espacios duros: el horario no se corta
   respuesta: 'Respondemos en menos de 24 horas',
 };
 
