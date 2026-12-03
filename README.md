@@ -40,6 +40,14 @@ El botón **Admin demo** (en **Ingresar**) abre la consola de administración (p
 
 ![Página de la cancha: día, momento del día y hora](docs/evidencias/capturas/00_cancha.jpg)
 
+Al final de la portada están el contacto, las redes y el pie con los textos legales (política de privacidad,
+términos y libro de reclamaciones). La empresa y sus datos son ficticios: al pulsar un contacto o una red se avisa
+que es una cuenta de demostración.
+
+![Sección de contacto y pie de página](docs/evidencias/capturas/00_contacto.jpg)
+
+![Página legal: política de privacidad](docs/evidencias/capturas/00_legal.jpg)
+
 ## Qué resuelve
 
 | Problema | Cómo lo resuelve |
